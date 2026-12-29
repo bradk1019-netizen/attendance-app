@@ -1,6 +1,7 @@
 package com.example.attendance
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.CheckBox
@@ -36,6 +37,11 @@ class ListActivity : AppCompatActivity() {
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(markBtn)
+        val reqBtn = Button(this).apply { text = "Requests" }
+        root.addView(reqBtn)
+        reqBtn.setOnClickListener {
+            startActivity(Intent(this, RequestsActivity::class.java))
+        }
         setContentView(root)
 
         Thread {
