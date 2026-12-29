@@ -29,57 +29,88 @@ class ListActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(30, 60, 30, 30)
         }
+
         val scroll = ScrollView(this)
         val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(listBox)
 
         val markBtn = Button(this).apply { text = "Mark Present" }
 
+        val courseSpin = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@ListActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("ALL", "BCA", "BBA", "MCA", "MBA"))
+        }
+        val semSpin = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@ListActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("ALL", "1", "2", "3", "4", "5", "6", "7", "8"))
+        }
+        val batchSpin = android.widget.Spinner(this).apply {
+            adapter = android.widget.ArrayAdapter(this@ListActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("ALL", "1.1", "1.2", "2.1", "2.2", "2.3", "SM/NR", "3.1", "3.2"))
+        }
+        val showBtn = Button(this).apply { text = "Show" }
+
+        root.addView(courseSpin)
+        root.addView(semSpin)
+        root.addView(batchSpin)
+        root.addView(showBtn)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(markBtn)
+
         val reqBtn = Button(this).apply { text = "Requests" }
         root.addView(reqBtn)
         reqBtn.setOnClickListener {
             startActivity(Intent(this, RequestsActivity::class.java))
         }
+
         setContentView(root)
 
-        Thread {
-            try {
-                val body = FormBody.Builder()
-                    .add("tid", tid).add("pin", token)
-                    .add("course", "ALL").add("sem", "ALL").add("batch", "ALL")
-                    .build()
+        fun loadList() {
+            listBox.removeAllViews()
+            checks.clear()
 
-                val req = Request.Builder().url("$url/api/list").post(body).build()
+            Thread {
+                try {
+                    val body = FormBody.Builder()
+                        .add("tid", tid).add("pin", token)
+                        .add("course", courseSpin.selectedItem.toString())
+                        .add("sem", semSpin.selectedItem.toString())
+                        .add("batch", batchSpin.selectedItem.toString())
+                        .build()
 
-                OkHttpClient().newCall(req).execute().use { res ->
-                    val json = JSONObject(res.body!!.string())
-                    val arr  = json.optJSONArray("students")
+                    val req = Request.Builder().url("$url/api/list").post(body).build()
 
-                    runOnUiThread {
-                        if (arr == null) {
-                            Toast.makeText(this, json.optString("error"), Toast.LENGTH_SHORT).show()
-                            return@runOnUiThread
-                        }
+                    OkHttpClient().newCall(req).execute().use { res ->
+                        val json = JSONObject(res.body!!.string())
+                        val arr  = json.optJSONArray("students")
 
-                        for (i in 0 until arr.length()) {
-                            val s = arr.getJSONObject(i)
-                            val roll = s.getInt("roll")
+                        runOnUiThread {
+                            if (arr == null) return@runOnUiThread
 
-                            val cb = CheckBox(this)
-                            cb.text = "${s.getInt("batchRoll")}  ${s.getString("name")}\n$roll  ${s.getInt("cnt")}/5"
-                            cb.isEnabled = !s.getBoolean("done")
+                            for (i in 0 until arr.length()) {
+                                val s = arr.getJSONObject(i)
+                                val roll = s.getInt("roll")
 
-                            listBox.addView(cb)
-                            checks.add(roll to cb)
+                                val cb = CheckBox(this)
+                                cb.text = "${s.getInt("batchRoll")}  ${s.getString("name")}\n$roll  ${s.getInt("cnt")}/5"
+                                cb.isEnabled = !s.getBoolean("done")
+
+                                listBox.addView(cb)
+                                checks.add(roll to cb)
+                            }
                         }
                     }
+                } catch (e: Exception) {
+                    runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
                 }
-            } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
-            }
-        }.start()
+            }.start()
+        }
+
+        loadList()
+        showBtn.setOnClickListener { loadList() }
 
         markBtn.setOnClickListener {
             val picked = checks.filter { it.second.isChecked }.map { it.first }
@@ -94,6 +125,7 @@ class ListActivity : AppCompatActivity() {
                     picked.forEach { b.add("r", it.toString()) }
 
                     val req = Request.Builder().url("$url/api/mark").post(b.build()).build()
+
                     OkHttpClient().newCall(req).execute().use { res ->
                         val json = JSONObject(res.body!!.string())
                         runOnUiThread {
