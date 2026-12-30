@@ -1,8 +1,6 @@
 package com.example.attendance
 
 import android.content.Context
-import android.content.Intent
-import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -11,7 +9,6 @@ import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -24,39 +21,30 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
-import java.util.concurrent.TimeUnit
 
-class ListActivity : AppCompatActivity() {
+class RequestsActivity : AppCompatActivity() {
 
     private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
 
     private val baseUrl = "https://desktop-9mp00ru.tail9646dc.ts.net"
 
-    private lateinit var prefs: SharedPreferences
+    private lateinit var prefs: android.content.SharedPreferences
     private lateinit var content: LinearLayout
-    private lateinit var tabAttendance: TextView
-    private lateinit var tabProfile: TextView
-    private lateinit var headerName: TextView
-    private lateinit var headerSub: TextView
-
-    private val checks = mutableListOf<Pair<Int, CheckBox>>()
-    private var activeTab = 0
-    private var studentsJson: JSONObject? = null
 
     private var selCourse = "ALL"
     private var selSem = "ALL"
     private var selBatch = "ALL"
 
+    private var requestsJson: JSONObject? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
 
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        // ---- top bar ----
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -64,156 +52,43 @@ class ListActivity : AppCompatActivity() {
             setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp())
         }
 
-        val textBlock = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        headerName = TextView(this).apply {
+        topBar.addView(TextView(this).apply {
+            text = "Requests"
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
-        }
-        headerSub = TextView(this).apply {
-            textSize = 12f
-            setTextColor(Color.parseColor("#64748B"))
-        }
-        textBlock.addView(headerName)
-        textBlock.addView(headerSub)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
 
-        val btnRefresh = TextView(this).apply {
+        topBar.addView(TextView(this).apply {
             text = "Refresh"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#1D4ED8"))
             setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
-        }
-        val btnLogout = TextView(this).apply {
-            text = "Logout"
-            textSize = 12.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#DC2626"))
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
-        }
+            setOnClickListener { loadRequests() }
+        })
 
-        topBar.addView(textBlock)
-        topBar.addView(btnRefresh)
-        topBar.addView(btnLogout)
-
-        // ---- content ----
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16.dp(), 10.dp(), 16.dp(), 20.dp())
         }
-        val scroll = ScrollView(this).apply { addView(content) }
 
-        // ---- bottom nav ----
-        val bottomNav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
-            setPadding(10.dp(), 8.dp(), 10.dp(), 10.dp())
-        }
-        tabAttendance = navTab("Attendance")
-        tabProfile = navTab("Profile")
-        bottomNav.addView(tabAttendance, LinearLayout.LayoutParams(0, -2, 1f))
-        bottomNav.addView(tabProfile, LinearLayout.LayoutParams(0, -2, 1f))
+        val scroll = ScrollView(this).apply { addView(content) }
 
         screen.addView(topBar, LinearLayout.LayoutParams(-1, -2))
         screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        screen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(screen)
         setContentView(root)
 
-        btnRefresh.setOnClickListener { loadList() }
-        btnLogout.setOnClickListener {
-            prefs.edit().remove("token").apply()
-            startActivity(Intent(this, LoginActivity::class.java))
-            finish()
-        }
-
-        tabAttendance.setOnClickListener { activeTab = 0; render() }
-        tabProfile.setOnClickListener { activeTab = 1; render() }
-
         render()
-        loadList()
+        loadRequests()
     }
-
-    // ---------------- UI helpers ----------------
-
-    private fun navTab(label: String): TextView = TextView(this).apply {
-        text = label
-        textSize = 13.5f
-        gravity = Gravity.CENTER
-        setPadding(0, 10.dp(), 0, 10.dp())
-        setTextColor(Color.parseColor("#94A3B8"))
-    }
-
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
-        background = GradientDrawable().apply {
-            cornerRadius = 16.dp().toFloat()
-            setColor(Color.parseColor("#CCFFFFFF"))
-            setStroke(1.dp(), Color.parseColor("#E2E8F0"))
-        }
-    }
-
-    private fun title(t: String): TextView = TextView(this).apply {
-        text = t
-        textSize = 16f
-        setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.parseColor("#0F172A"))
-        setPadding(0, 0, 0, 8.dp())
-    }
-
-    private fun row(label: String, value: String): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, 6.dp(), 0, 6.dp())
-
-        addView(TextView(this@ListActivity).apply {
-            text = label
-            textSize = 14f
-            setTextColor(Color.parseColor("#475569"))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-        addView(TextView(this@ListActivity).apply {
-            text = value
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
-        })
-    }
-
-    private fun tile(label: String, value: String, color: String, onClick: (() -> Unit)? = null): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(10.dp(), 14.dp(), 10.dp(), 14.dp())
-            background = GradientDrawable().apply {
-                cornerRadius = 18.dp().toFloat()
-                setColor(Color.parseColor("#CCFFFFFF"))
-                setStroke(1.dp(), Color.parseColor("#E2E8F0"))
-            }
-
-            addView(TextView(this@ListActivity).apply {
-                text = value
-                textSize = 22f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(color))
-            })
-            addView(TextView(this@ListActivity).apply {
-                text = label
-                textSize = 11.5f
-                setTextColor(Color.parseColor("#475569"))
-                gravity = Gravity.CENTER
-            })
-
-            if (onClick != null) setOnClickListener { onClick() }
-        }
 
     private fun spinner(items: List<String>, selected: String, onChange: (String) -> Unit): Spinner =
         Spinner(this).apply {
-            adapter = ArrayAdapter(this@ListActivity, android.R.layout.simple_spinner_dropdown_item, items)
+            adapter = ArrayAdapter(this@RequestsActivity, android.R.layout.simple_spinner_dropdown_item, items)
             setSelection(items.indexOf(selected).coerceAtLeast(0))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -223,170 +98,102 @@ class ListActivity : AppCompatActivity() {
             }
         }
 
-    // ---------------- rendering ----------------
-
     private fun render() {
-        val tj = prefs.getString("teacher_json", null)
-        if (tj != null) {
-            val t = JSONObject(tj)
-            headerName.text = t.optString("name", "Teacher")
-            headerSub.text = "ID ${t.optString("tid", "")} • ${t.optString("type", "")}"
-        }
-
-        val tabs = listOf(tabAttendance, tabProfile)
-        tabs.forEachIndexed { i, t ->
-            val on = i == activeTab
-            t.setTextColor(if (on) Color.parseColor("#1E293B") else Color.parseColor("#94A3B8"))
-            t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
-        }
-
         content.removeAllViews()
 
-        if (activeTab == 0) renderAttendance() else renderProfile()
-    }
-
-    private fun renderAttendance() {
-        // ---- filter ----
-        val filterCard = card()
+        // filter
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        filterRow.addView(spinner(listOf("ALL", "BCA", "BBA", "MCA", "MBA"), selCourse) { selCourse = it; render() }, LinearLayout.LayoutParams(0, -2, 1f))
+        filterRow.addView(spinner(listOf("ALL", "1", "2", "3", "4", "5", "6", "7", "8"), selSem) { selSem = it; render() }, LinearLayout.LayoutParams(0, -2, 1f))
+        filterRow.addView(spinner(listOf("ALL", "1.1", "1.2", "2.1", "2.2", "2.3", "SM/NR", "3.1", "3.2"), selBatch) { selBatch = it; render() }, LinearLayout.LayoutParams(0, -2, 1f))
+        content.addView(filterRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
 
-        filterRow.addView(spinner(
-            listOf("ALL", "BCA", "BBA", "MCA", "MBA"), selCourse
-        ) { selCourse = it; loadList() }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        filterRow.addView(spinner(
-            listOf("ALL", "1", "2", "3", "4", "5", "6", "7", "8"), selSem
-        ) { selSem = it; loadList() }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        filterRow.addView(spinner(
-            listOf("ALL", "1.1", "1.2", "2.1", "2.2", "2.3", "SM/NR", "3.1", "3.2"), selBatch
-        ) { selBatch = it; loadList() }, LinearLayout.LayoutParams(0, -2, 1f))
-
-        filterCard.addView(filterRow)
-        content.addView(filterCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
-
-        // ---- 3 tiles ----
-        val j = studentsJson
-        val arr = j?.optJSONArray("students")
-        var total = 0
-        var marked = 0
-        var requests = 0
+        val arr = requestsJson?.optJSONArray("requests")
+        var shown = 0
 
         if (arr != null) {
-            total = arr.length()
             for (i in 0 until arr.length()) {
-                val s = arr.getJSONObject(i)
-                if (s.optInt("cnt") > 0) marked++
-                if (s.optBoolean("pending")) requests++
-            }
-        }
+                val r = arr.getJSONObject(i)
 
-        val tileRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        tileRow.addView(tile("Total", total.toString(), "#0F172A"), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
-        tileRow.addView(tile("Marked Today", marked.toString(), "#1B873F"), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
-        tileRow.addView(tile("Requests", requests.toString(), "#B45309") {
-            startActivity(Intent(this, RequestsActivity::class.java))
-        }, LinearLayout.LayoutParams(0, -2, 1f))
+                if (selCourse != "ALL" && r.optString("course") != selCourse) continue
+                if (selSem != "ALL" && r.optString("semester") != selSem) continue
+                if (selBatch != "ALL" && r.optString("batch") != selBatch) continue
 
-        content.addView(tileRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
+                shown++
 
-        // ---- student list ----
-        checks.clear()
-        val listCard = card()
-        listCard.addView(title("Students"))
-
-        if (arr == null || arr.length() == 0) {
-            listCard.addView(TextView(this).apply {
-                text = "No students"
-                textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
-            })
-        } else {
-            for (i in 0 until arr.length()) {
-                val s = arr.getJSONObject(i)
-                val roll = s.optInt("roll")
-                val done = s.optBoolean("done")
-
-                val cb = CheckBox(this).apply {
-                    text = "${s.optInt("batchRoll")}  ${s.optString("name")}   ${s.optInt("cnt")}/5"
-                    isEnabled = !done
-                    setTextColor(Color.parseColor(if (done) "#94A3B8" else "#0F172A"))
-                    setTextSize(14f)
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+                    background = GradientDrawable().apply {
+                        cornerRadius = 16.dp().toFloat()
+                        setColor(Color.parseColor("#CCFFFFFF"))
+                        setStroke(1.dp(), Color.parseColor("#E2E8F0"))
+                    }
                 }
-                listCard.addView(cb)
-                checks.add(roll to cb)
+
+                card.addView(TextView(this).apply {
+                    text = "${r.optString("batch")}/${r.optInt("batchRoll")}  •  ${r.optString("name")} (${r.optInt("roll")})"
+                    textSize = 14.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#0F172A"))
+                })
+
+                card.addView(TextView(this).apply {
+                    text = r.optString("time")
+                    textSize = 12.5f
+                    setTextColor(Color.parseColor("#64748B"))
+                    setPadding(0, 4.dp(), 0, 10.dp())
+                })
+
+                val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+                btnRow.addView(MaterialButton(this).apply {
+                    text = "Accept"
+                    setBackgroundColor(Color.parseColor("#08704A"))
+                    setTextColor(Color.WHITE)
+                    setOnClickListener { act(r.optInt("roll"), "accept") }
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
+
+                btnRow.addView(MaterialButton(this).apply {
+                    text = "Reject"
+                    setBackgroundColor(Color.parseColor("#B02A1C"))
+                    setTextColor(Color.WHITE)
+                    setOnClickListener { act(r.optInt("roll"), "reject") }
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+
+                card.addView(btnRow)
+                content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
             }
         }
-        content.addView(listCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        // ---- mark button ----
-        val btnMark = MaterialButton(this).apply {
-            text = "Mark Present"
-            setBackgroundColor(Color.parseColor("#1E293B"))
-            setTextColor(Color.WHITE)
-            setOnClickListener { markSelected() }
+        if (shown == 0) {
+            content.addView(TextView(this).apply {
+                text = "No pending requests"
+                textSize = 14f
+                setTextColor(Color.parseColor("#94A3B8"))
+                setPadding(0, 20.dp(), 0, 0)
+            })
         }
-        content.addView(btnMark, LinearLayout.LayoutParams(-1, 50.dp()))
     }
 
-    private fun renderProfile() {
-        val tj = prefs.getString("teacher_json", null)
-        if (tj == null) {
-            content.addView(card().apply { addView(title("No profile data")) })
-            return
-        }
-
-        val t = JSONObject(tj)
-
-        val c = card()
-        c.addView(title("Profile"))
-        c.addView(row("Teacher ID", t.optString("tid", "-")))
-        c.addView(row("Name", t.optString("name", "-")))
-        c.addView(row("Mobile", t.optString("mobile", "-")))
-        c.addView(row("Email", t.optString("email", "-")))
-        c.addView(row("Gender", t.optString("gender", "-")))
-        c.addView(row("Type", t.optString("type", "-")))
-        c.addView(row("Subjects", t.optString("subjects", "-")))
-        c.addView(row("Attendance", t.optString("attendance", "0")))
-        c.addView(row("Salary", "₹${"%.0f".format(t.optDouble("salary", 0.0))}"))
-
-        content.addView(c, LinearLayout.LayoutParams(-1, -2))
-    }
-
-    // ---------------- network ----------------
-
-    private fun loadList() {
+    private fun loadRequests() {
         val tid = prefs.getString("tid", "") ?: ""
         val token = prefs.getString("token", "") ?: ""
 
         Thread {
             try {
-                val body = FormBody.Builder()
-                    .add("tid", tid).add("pin", token)
-                    .add("course", selCourse).add("sem", selSem).add("batch", selBatch)
-                    .build()
-
-                val req = Request.Builder().url("$baseUrl/api/list").post(body).build()
-
-                val client = OkHttpClient.Builder()
-                    .connectTimeout(15, TimeUnit.SECONDS)
-                    .readTimeout(15, TimeUnit.SECONDS)
-                    .build()
-
-                client.newCall(req).execute().use { res ->
+                val req = Request.Builder().url("$baseUrl/api/requests?tid=$tid&pin=$token").build()
+                OkHttpClient().newCall(req).execute().use { res ->
                     val s = res.body?.string() ?: ""
+                    if (s.isEmpty()) return@use
 
-                    if (s.isNotEmpty()) {
-                        val j = JSONObject(s)
-                        runOnUiThread {
-                            if (j.optBoolean("ok")) {
-                                studentsJson = j
-                                if (activeTab == 0) render()
-                            } else {
-                                Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
-                            }
+                    val j = JSONObject(s)
+                    runOnUiThread {
+                        if (j.optBoolean("ok")) {
+                            requestsJson = j
+                            render()
+                        } else {
+                            Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -396,34 +203,22 @@ class ListActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun markSelected() {
-        val picked = checks.filter { it.second.isChecked }.map { it.first }
-
-        if (picked.isEmpty()) {
-            Toast.makeText(this, "Select students", Toast.LENGTH_SHORT).show()
-            return
-        }
-
+    private fun act(roll: Int, action: String) {
         val tid = prefs.getString("tid", "") ?: ""
         val token = prefs.getString("token", "") ?: ""
 
         Thread {
             try {
-                val b = FormBody.Builder().add("tid", tid).add("pin", token)
-                picked.forEach { b.add("r", it.toString()) }
+                val b = FormBody.Builder()
+                    .add("roll", roll.toString())
+                    .add("tid", tid)
+                    .add("pin", token)
+                    .build()
 
-                val req = Request.Builder().url("$baseUrl/api/mark").post(b.build()).build()
+                val req = Request.Builder().url("$baseUrl/$action").post(b).build()
+                OkHttpClient().newCall(req).execute().close()
 
-                OkHttpClient().newCall(req).execute().use { res ->
-                    val s = res.body?.string() ?: ""
-                    if (s.isEmpty()) return@use
-
-                    val j = JSONObject(s)
-                    runOnUiThread {
-                        Toast.makeText(this, "Marked ${j.optInt("marked")}, blocked ${j.optInt("blocked")}", Toast.LENGTH_LONG).show()
-                        loadList()
-                    }
-                }
+                runOnUiThread { loadRequests() }
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
             }
