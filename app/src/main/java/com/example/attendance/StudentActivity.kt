@@ -223,25 +223,7 @@ class StudentActivity : AppCompatActivity() {
             }
         }
 
-        btnRefresh.setOnClickListener {
-            val roll = prefs.getString("student_roll", "") ?: ""
-            val mob  = prefs.getString("student_mob", "") ?: ""
-
-            if (roll.isEmpty() || mob.isEmpty()) return@setOnClickListener
-
-            Toast.makeText(this, "Refreshing...", Toast.LENGTH_SHORT).show()
-
-            fetch(roll, mob) { j ->
-                if (j != null && j.optBoolean("ok")) {
-                    prefs.edit().putString("student_json", j.toString()).apply()
-                    studentJson = j
-                    render()
-                    Toast.makeText(this, "Updated", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Offline - saved data", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+        btnRefresh.setOnClickListener { refreshNow() }
 
         btnLogout.setOnClickListener {
             dashboardScreen.visibility = View.GONE
@@ -258,18 +240,7 @@ class StudentActivity : AppCompatActivity() {
         if (cached != null) {
             studentJson = JSONObject(cached)
             showDashboard()
-
-            val roll = prefs.getString("student_roll", "") ?: ""
-            val mob  = prefs.getString("student_mob", "") ?: ""
-            if (roll.isNotEmpty() && mob.isNotEmpty()) {
-                fetch(roll, mob) { j ->
-                    if (j != null && j.optBoolean("ok")) {
-                        prefs.edit().putString("student_json", j.toString()).apply()
-                        studentJson = j
-                        render()
-                    }
-                }
-            }
+            refreshNow()
         }
     }
 
@@ -345,6 +316,56 @@ class StudentActivity : AppCompatActivity() {
         }.start()
     }
 
+    private fun refreshNow() {
+        val roll = prefs.getString("student_roll", "") ?: ""
+        val mob  = prefs.getString("student_mob", "") ?: ""
+        if (roll.isEmpty() || mob.isEmpty()) return
+
+        fetch(roll, mob) { j ->
+            if (j != null && j.optBoolean("ok")) {
+                prefs.edit().putString("student_json", j.toString()).apply()
+                studentJson = j
+                render()
+            }
+        }
+    }
+
+    private fun sendRequest() {
+        val roll = prefs.getString("student_roll", "") ?: ""
+        val mob  = prefs.getString("student_mob", "") ?: ""
+        if (roll.isEmpty() || mob.isEmpty()) return
+
+        Thread {
+            try {
+                val body = FormBody.Builder()
+                    .add("roll", roll)
+                    .add("mob", mob)
+                    .add("lat", "")
+                    .add("lon", "")
+                    .build()
+
+                val req = Request.Builder().url("$baseUrl/api/student/request").post(body).build()
+
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val r = JSONObject(res.body?.string() ?: "{}")
+
+                    runOnUiThread {
+                        if (r.optBoolean("ok")) {
+                            Toast.makeText(this,
+                                if (r.optBoolean("already")) "Already requested" else "Request sent",
+                                Toast.LENGTH_SHORT).show()
+                            refreshNow()
+                        } else {
+                            Toast.makeText(this, r.optString("error"), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+            }
+        }.start()
+    }
+
     private fun showDashboard() {
         loginScreen.visibility = View.GONE
         dashboardScreen.visibility = View.VISIBLE
@@ -375,13 +396,25 @@ class StudentActivity : AppCompatActivity() {
 
     private fun renderHome(j: JSONObject) {
         val pct = j.optDouble("percentage", 0.0)
+        val status = j.optString("status", "NONE")
 
         val c1 = card()
         c1.addView(title("Attendance"))
         c1.addView(row("Today", "${j.optInt("today")} / 5"))
         c1.addView(row("Overall", "${j.optInt("attendance")} / ${j.optInt("totalClasses")}"))
         c1.addView(row("Percentage", "%.1f%%".format(pct)))
-        c1.addView(row("Request", j.optString("status", "NONE")))
+        c1.addView(row("Request", status))
+
+        val pending = status == "PENDING"
+        val btnReq = MaterialButton(this).apply {
+            text = if (pending) "Request Sent - wait" else "Request Attendance"
+            isEnabled = !pending
+            setBackgroundColor(Color.parseColor(if (pending) "#94A3B8" else "#1E293B"))
+            setTextColor(Color.WHITE)
+            setOnClickListener { sendRequest() }
+        }
+        c1.addView(btnReq, LinearLayout.LayoutParams(-1, 48.dp()).apply { topMargin = 10.dp() })
+
         content.addView(c1, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
         val c2 = card()

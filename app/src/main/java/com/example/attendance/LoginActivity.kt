@@ -2,10 +2,14 @@ package com.example.attendance
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -31,58 +35,112 @@ class LoginActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
+
+        val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(24.dp(), 24.dp(), 24.dp(), 24.dp())
         }
 
-        val title = TextView(this).apply {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22.dp(), 26.dp(), 22.dp(), 26.dp())
+            background = GradientDrawable().apply {
+                cornerRadius = 18.dp().toFloat()
+                setColor(Color.WHITE)
+                setStroke(1.dp(), Color.parseColor("#E2E8F0"))
+            }
+        }
+
+        card.addView(TextView(this).apply {
             text = "Attendance App"
             textSize = 22f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-        }
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F172A"))
+        })
+
+        card.addView(TextView(this).apply {
+            text = "Teacher ya Student — apna role chuno"
+            textSize = 13f
+            setTextColor(Color.parseColor("#64748B"))
+            setPadding(0, 4.dp(), 0, 18.dp())
+        })
 
         val btnTeacher = MaterialButton(this).apply { text = "Teacher" }
         val btnStudent = MaterialButton(this).apply { text = "Student" }
+
         val roleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(btnTeacher, LinearLayout.LayoutParams(0, -2, 1f))
             addView(btnStudent, LinearLayout.LayoutParams(0, -2, 1f))
         }
 
-        val tidLayout = TextInputLayout(this).apply { hint = "Teacher ID" }
+        fun styleRole() {
+            val dark = Color.parseColor("#1E293B")
+            val light = Color.parseColor("#E2E8F0")
+
+            btnTeacher.setBackgroundColor(if (isTeacher) dark else light)
+            btnTeacher.setTextColor(if (isTeacher) Color.WHITE else Color.parseColor("#334155"))
+
+            btnStudent.setBackgroundColor(if (!isTeacher) dark else light)
+            btnStudent.setTextColor(if (!isTeacher) Color.WHITE else Color.parseColor("#334155"))
+        }
+        styleRole()
+
+        val tidLayout = TextInputLayout(this).apply {
+            hint = "Teacher ID"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setBoxCornerRadii(12f, 12f, 12f, 12f)
+        }
         val tid = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }
         tidLayout.addView(tid)
 
-        val pinLayout = TextInputLayout(this).apply { hint = "PIN" }
+        val pinLayout = TextInputLayout(this).apply {
+            hint = "PIN"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setBoxCornerRadii(12f, 12f, 12f, 12f)
+        }
         val pin = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
         pinLayout.addView(pin)
 
-        val rollLayout = TextInputLayout(this).apply { hint = "Roll Number" }
+        val rollLayout = TextInputLayout(this).apply {
+            hint = "Roll Number"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setBoxCornerRadii(12f, 12f, 12f, 12f)
+        }
         val roll = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(roll)
 
-        val mobLayout = TextInputLayout(this).apply { hint = "Mobile last 4" }
+        val mobLayout = TextInputLayout(this).apply {
+            hint = "Mobile last 4"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setBoxCornerRadii(12f, 12f, 12f, 12f)
+        }
         val mob = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }
         mobLayout.addView(mob)
 
-        val btnLogin = MaterialButton(this).apply { text = "Login" }
+        val btnLogin = MaterialButton(this).apply {
+            text = "Login"
+            textSize = 15f
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setTextColor(Color.WHITE)
+        }
 
-        root.addView(title)
-        root.addView(roleRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16.dp() })
-        root.addView(tidLayout, LinearLayout.LayoutParams(-1, -2))
-        root.addView(pinLayout, LinearLayout.LayoutParams(-1, -2))
-        root.addView(rollLayout, LinearLayout.LayoutParams(-1, -2))
-        root.addView(mobLayout, LinearLayout.LayoutParams(-1, -2))
-        root.addView(btnLogin, LinearLayout.LayoutParams(-1, 52.dp()))
+        card.addView(roleRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() })
+        card.addView(tidLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
+        card.addView(pinLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
+        card.addView(rollLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
+        card.addView(mobLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
+        card.addView(btnLogin, LinearLayout.LayoutParams(-1, 52.dp()))
 
+        screen.addView(card, LinearLayout.LayoutParams(-1, -2))
+        root.addView(screen)
         setContentView(root)
 
         fun applyRole() {
@@ -90,8 +148,7 @@ class LoginActivity : AppCompatActivity() {
             pinLayout.visibility  = if (isTeacher) View.VISIBLE else View.GONE
             rollLayout.visibility = if (isTeacher) View.GONE    else View.VISIBLE
             mobLayout.visibility  = if (isTeacher) View.GONE    else View.VISIBLE
-            btnTeacher.isSelected = isTeacher
-            btnStudent.isSelected = !isTeacher
+            styleRole()
         }
         applyRole()
 
