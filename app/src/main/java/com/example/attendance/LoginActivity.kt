@@ -135,7 +135,8 @@ class LoginActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#0F172A"))
             setHintTextColor(Color.parseColor("#475569"))
         }
-
+		mobLayout.addView(mob)  
+		
         val btnLogin = MaterialButton(this).apply {
             text = "Login"
             textSize = 15f
