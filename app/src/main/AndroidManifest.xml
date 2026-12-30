@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
         <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <application android:label="Attendance"
+    <application android:label="Arcade"
                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
         <activity android:name=".LoginActivity" android:exported="true">
             <intent-filter>
@@ -11,5 +11,6 @@
         </activity>
         <activity android:name=".ListActivity" android:exported="false"/>
 	<activity android:name=".RequestsActivity" android:exported="false"/>
+        <activity android:name=".StudentActivity" android:exported="false"/>
     </application>
 </manifest>

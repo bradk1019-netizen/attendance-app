@@ -54,14 +54,14 @@ class LoginActivity : AppCompatActivity() {
         }
 
         card.addView(TextView(this).apply {
-            text = "Attendance App"
+            text = "Arcade"
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
         })
 
         card.addView(TextView(this).apply {
-            text = "Teacher ya Student — apna role chuno"
+            text = "Teacher | Student"
             textSize = 13f
             setTextColor(Color.parseColor("#64748B"))
             setPadding(0, 4.dp(), 0, 18.dp())
@@ -93,7 +93,11 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
         }
-        val tid = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }
+        val tid = TextInputEditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#475569"))
+        }
         tidLayout.addView(tid)
 
         val pinLayout = TextInputLayout(this).apply {
@@ -103,6 +107,8 @@ class LoginActivity : AppCompatActivity() {
         }
         val pin = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+			setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#475569"))
         }
         pinLayout.addView(pin)
 
@@ -113,6 +119,8 @@ class LoginActivity : AppCompatActivity() {
         }
         val roll = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
+		    setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#475569"))
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(roll)
@@ -122,8 +130,11 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
         }
-        val mob = TextInputEditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER }
-        mobLayout.addView(mob)
+        val mob = TextInputEditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#475569"))
+        }
 
         val btnLogin = MaterialButton(this).apply {
             text = "Login"
