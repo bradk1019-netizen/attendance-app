@@ -184,7 +184,7 @@ class RequestsActivity : AppCompatActivity() {
             try {
                 val req = Request.Builder().url("$baseUrl/api/requests?tid=$tid&pin=$token").build()
                 OkHttpClient().newCall(req).execute().use { res ->
-                    val s = res.body?.string() ?: ""
+                    val s = res.body?.string() ?: "" 
                     if (s.isEmpty()) return@use
 
                     val j = JSONObject(s)
