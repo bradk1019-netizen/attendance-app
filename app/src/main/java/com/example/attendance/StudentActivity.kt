@@ -70,7 +70,7 @@ class StudentActivity : AppCompatActivity() {
         })
 
         loginCard.addView(TextView(this).apply {
-            text = "Roll number aur mobile ke last 4 digit daalo"
+            text = "Enter roll number and last 4 mobile digits"
             textSize = 13f
             setTextColor(Color.parseColor("#64748B"))
             setPadding(0, 4.dp(), 0, 18.dp())
@@ -188,7 +188,7 @@ class StudentActivity : AppCompatActivity() {
             val mob  = mobInput.text.toString().trim()
 
             if (roll.isEmpty() || mob.isEmpty()) {
-                Toast.makeText(this, "Roll aur mobile daalo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Enter roll number and mobile digits", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -440,7 +440,7 @@ class StudentActivity : AppCompatActivity() {
 
         if (tx == null || tx.length() == 0) {
             c2.addView(TextView(this).apply {
-                text = "Koi payment nahi"
+                text = "No Payment yet"
                 textSize = 13f
                 setTextColor(Color.parseColor("#94A3B8"))
             })
