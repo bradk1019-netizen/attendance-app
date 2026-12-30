@@ -184,6 +184,7 @@ class LoginActivity : AppCompatActivity() {
                                     prefs.edit()
                                         .putString("url", baseUrl)
                                         .putString("tid", tid.text.toString())
+                                        .putString("teacher_json", j.toString())
                                         .putString("token", j.getString("token"))
                                         .apply()
                                     startActivity(Intent(this, ListActivity::class.java))
