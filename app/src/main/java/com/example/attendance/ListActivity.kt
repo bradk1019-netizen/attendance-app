@@ -88,7 +88,7 @@ class ListActivity : AppCompatActivity() {
 
     private fun spinner(items: List<String>, selected: String, onChange: (String) -> Unit): Spinner =
         Spinner(this).apply {
-            adapter = ArrayAdapter(this@RequestsActivity, android.R.layout.simple_spinner_dropdown_item, items)
+            adapter = ArrayAdapter(this@ListActivity, android.R.layout.simple_spinner_dropdown_item, items)
             setSelection(items.indexOf(selected).coerceAtLeast(0))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
