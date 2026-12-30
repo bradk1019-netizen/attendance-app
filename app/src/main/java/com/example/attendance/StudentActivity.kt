@@ -204,15 +204,15 @@ class StudentActivity : AppCompatActivity() {
                         .putString("student_roll", roll)
                         .putString("student_mob", mob)
                         .putString("student_json", j.toString())
+						.putString ("student_mob_$roll", mob)
                         .apply()
 
                     studentJson = j
                     showDashboard()
                 } else {
                     val cached = prefs.getString("student_json", null)
-                    val savedRoll = prefs.getString("student_roll", "")
 
-                    if (cached != null && savedRoll == roll) {
+                    if (cached != null) {
                         studentJson = JSONObject(cached)
                         showDashboard()
                         Toast.makeText(this, "Offline - saved data", Toast.LENGTH_SHORT).show()
@@ -236,7 +236,9 @@ class StudentActivity : AppCompatActivity() {
         tabMe.setOnClickListener   { activeTab = 2; render() }
 
         // app khulte hi cached data se dashboard
-        val cached = prefs.getString("student_json", null)
+        val lastRoll = prefs.getString("student_roll", "") ?: ""
+        val cached = if (lastRoll.isEmpty()) null else prefs.getString("student_$lastRoll", null)
+
         if (cached != null) {
             studentJson = JSONObject(cached)
             showDashboard()
@@ -323,7 +325,7 @@ class StudentActivity : AppCompatActivity() {
 
         fetch(roll, mob) { j ->
             if (j != null && j.optBoolean("ok")) {
-                prefs.edit().putString("student_json", j.toString()).apply()
+                prefs.edit().putString("student_$roll", j.toString()).apply()
                 studentJson = j
                 render()
             }
