@@ -26,6 +26,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import org.json.JSONArray
 
 class ListActivity : AppCompatActivity() {
 
@@ -61,6 +62,7 @@ class ListActivity : AppCompatActivity() {
     private val checks = mutableListOf<Pair<Int, CheckBox>>()
     private var activeTab = 0
     private var studentsJson: JSONObject? = null
+    private var timetable: JSONArray? = null
 
     private var selCourse = "ALL"
     private var selSem = "ALL"
@@ -169,6 +171,7 @@ class ListActivity : AppCompatActivity() {
 
         render()
         loadList()
+	    loadTimetable()
     }
 
     // ---------------- helpers ----------------
@@ -271,6 +274,39 @@ class ListActivity : AppCompatActivity() {
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
         }
+		
+    private fun todayCode(): String {
+        val c = java.util.Calendar.getInstance()
+        return when (c.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.MONDAY -> "MON"
+            java.util.Calendar.TUESDAY -> "TUE"
+            java.util.Calendar.WEDNESDAY -> "WED"
+            java.util.Calendar.THURSDAY -> "THU"
+            java.util.Calendar.FRIDAY -> "FRI"
+            java.util.Calendar.SATURDAY -> "SAT"
+            else -> "SUN"
+        }
+    }
+
+    private fun loadTimetable() {
+        val day = todayCode()
+
+        Thread {
+            try {
+                val req = Request.Builder().url("$baseUrl/api/timetable?day=$day").build()
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val s = res.body?.string() ?: ""
+                    if (s.isEmpty()) return@use
+
+                    val j = JSONObject(s)
+                    runOnUiThread {
+                        timetable = j.optJSONArray("classes")
+                        if (activeTab == 0) render()
+                    }
+                }
+            } catch (e: Exception) { }
+        }.start()
+    }
 
     // ---------------- render ----------------
 
@@ -296,6 +332,32 @@ class ListActivity : AppCompatActivity() {
     }
 
     private fun renderAttendance() {
+        val tidNum = prefs.getString("tid", "")?.toIntOrNull() ?: 0
+        val tc = card()
+        tc.addView(title("Today's Classes"))
+
+        var clsShown = 0
+        val cls = timetable
+        if (cls != null) {
+            for (i in 0 until cls.length()) {
+                val c = cls.getJSONObject(i)
+                if (c.optInt("teacherId") != tidNum) continue
+                tc.addView(row("${c.optString("start")} - ${c.optString("end")}",
+                    "${c.optString("batch")} • ${c.optString("subject")}"))
+                clsShown++
+            }
+        }
+
+        if (clsShown == 0) {
+            tc.addView(TextView(this).apply {
+                text = "No class today"
+                textSize = 13f
+                setTextColor(textSub)
+            })
+        }
+
+        content.addView(tc, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
+
         val filterCard = card()
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 

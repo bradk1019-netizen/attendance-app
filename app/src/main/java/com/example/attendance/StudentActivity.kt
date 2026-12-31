@@ -2,6 +2,7 @@ package com.example.attendance
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -17,7 +18,6 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import android.content.res.ColorStateList
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -26,6 +26,7 @@ import com.google.android.material.textfield.TextInputLayout
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -67,6 +68,7 @@ class StudentActivity : AppCompatActivity() {
     private lateinit var btnLogin: MaterialButton
 
     private var studentJson: JSONObject? = null
+    private var timetable: JSONArray? = null
     private var activeTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,7 +111,7 @@ class StudentActivity : AppCompatActivity() {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setHintTextColor(ColorStateList.valueOf(textSub))
-			setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         rollInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -382,6 +384,19 @@ class StudentActivity : AppCompatActivity() {
         return row
     }
 
+    private fun todayCode(): String {
+        val c = java.util.Calendar.getInstance()
+        return when (c.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.MONDAY -> "MON"
+            java.util.Calendar.TUESDAY -> "TUE"
+            java.util.Calendar.WEDNESDAY -> "WED"
+            java.util.Calendar.THURSDAY -> "THU"
+            java.util.Calendar.FRIDAY -> "FRI"
+            java.util.Calendar.SATURDAY -> "SAT"
+            else -> "SUN"
+        }
+    }
+
     // ---------------- network ----------------
 
     private fun fetch(roll: String, mob: String, done: (JSONObject?) -> Unit) {
@@ -409,6 +424,30 @@ class StudentActivity : AppCompatActivity() {
         }.start()
     }
 
+    private fun loadTimetable(batch: String) {
+        if (batch.isEmpty()) return
+        val day = todayCode()
+
+        Thread {
+            try {
+                val req = Request.Builder()
+                    .url("$baseUrl/api/timetable?day=$day&batch=$batch")
+                    .build()
+
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val s = res.body?.string() ?: ""
+                    if (s.isEmpty()) return@use
+
+                    val j = JSONObject(s)
+                    runOnUiThread {
+                        timetable = j.optJSONArray("classes")
+                        if (activeTab == 0) render()
+                    }
+                }
+            } catch (e: Exception) { }
+        }.start()
+    }
+
     private fun refreshNow() {
         val roll = prefs.getString("student_roll", "") ?: ""
         val mob  = prefs.getString("student_mob", "") ?: ""
@@ -419,6 +458,7 @@ class StudentActivity : AppCompatActivity() {
                 prefs.edit().putString("student_$roll", j.toString()).apply()
                 studentJson = j
                 render()
+                loadTimetable(j.optString("batch", ""))
             }
         }
     }
@@ -463,6 +503,7 @@ class StudentActivity : AppCompatActivity() {
         loginScreen.visibility = View.GONE
         dashboardScreen.visibility = View.VISIBLE
         render()
+        loadTimetable(studentJson?.optString("batch", "") ?: "")
     }
 
     // ---------------- render ----------------
@@ -518,6 +559,30 @@ class StudentActivity : AppCompatActivity() {
         c2.addView(row("Roll", j.optString("roll", "-")))
         c2.addView(row("Batch", "${j.optString("batch", "")} / ${j.optString("batchRoll", "")}"))
         content.addView(c2, LinearLayout.LayoutParams(-1, -2))
+
+        val tc = card()
+        tc.addView(title("Today's Classes"))
+
+        var clsShown = 0
+        val cls = timetable
+        if (cls != null) {
+            for (i in 0 until cls.length()) {
+                val c = cls.getJSONObject(i)
+                tc.addView(row("${c.optString("start")} - ${c.optString("end")}",
+                    "${c.optString("subject")} • ${c.optString("teacher")}"))
+                clsShown++
+            }
+        }
+
+        if (clsShown == 0) {
+            tc.addView(TextView(this).apply {
+                text = "No class today"
+                textSize = 13f
+                setTextColor(textSub)
+            })
+        }
+
+        content.addView(tc, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp() })
     }
 
     private fun renderFees(j: JSONObject) {
@@ -530,7 +595,7 @@ class StudentActivity : AppCompatActivity() {
         c.addView(row("Backlog Paid", "₹${"%.0f".format(j.optDouble("backlogPaid"))}"))
         content.addView(c, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-               val tx = j.optJSONArray("transactions")
+        val tx = j.optJSONArray("transactions")
         val c2 = card()
         c2.addView(title("Transactions (${tx?.length() ?: 0})"))
 
@@ -557,7 +622,7 @@ class StudentActivity : AppCompatActivity() {
                     setTextColor(textMain)
                 })
 
-				tc.addView(row("Account", t.optString("account", "-")))
+                tc.addView(row("Account", t.optString("account", "-")))
                 tc.addView(row("Method", t.optString("method", "-")))
                 tc.addView(row("Platform", t.optString("platform", "-")))
                 tc.addView(row("Transaction ID", t.optString("txid", "-")))
@@ -639,7 +704,7 @@ class StudentActivity : AppCompatActivity() {
     private fun renderMe(j: JSONObject) {
         val c = card()
         c.addView(title("Profile"))
-		c.addView(maskRow("UID", j.optString("uid", "-")))
+        c.addView(row("UID", j.optString("uid", "-")))
         c.addView(maskRow("Mobile", j.optString("mob", "-")))
         c.addView(row("Email", j.optString("email", "-")))
         c.addView(row("Gender", j.optString("gender", "-")))
