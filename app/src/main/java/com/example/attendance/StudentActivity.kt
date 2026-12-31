@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import android.content.res.ColorStateList
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -108,7 +109,7 @@ class StudentActivity : AppCompatActivity() {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+			setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         rollInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -122,7 +123,7 @@ class StudentActivity : AppCompatActivity() {
             hint = "Mobile last 4"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         mobInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER

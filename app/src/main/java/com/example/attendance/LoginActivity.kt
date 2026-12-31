@@ -134,7 +134,7 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val tid = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -148,7 +148,7 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val pin = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
@@ -162,7 +162,7 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val roll = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -177,7 +177,7 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
             setHintTextColor(textSub)
-            boxStrokeColor = textSub
+            setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val mob = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
