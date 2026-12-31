@@ -108,13 +108,13 @@ class StudentActivity : AppCompatActivity() {
         val rollLayout = TextInputLayout(this).apply {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
 			setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         rollInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(rollInput)
@@ -122,13 +122,13 @@ class StudentActivity : AppCompatActivity() {
         val mobLayout = TextInputLayout(this).apply {
             hint = "Mobile last 4"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         mobInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setText(prefs.getString("student_mob", ""))
         }
         mobLayout.addView(mobInput)

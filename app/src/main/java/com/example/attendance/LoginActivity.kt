@@ -134,13 +134,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "Teacher ID"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val tid = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
         }
         tidLayout.addView(tid)
 
@@ -148,13 +148,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "PIN"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val pin = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
         }
         pinLayout.addView(pin)
 
@@ -162,13 +162,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val roll = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(roll)
@@ -177,13 +177,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "Mobile last 4"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val mob = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             setTextColor(textMain)
-            setHintTextColor(textSub)
+            setHintTextColor(ColorStateList.valueOf(textSub))
         }
         mobLayout.addView(mob)
 
