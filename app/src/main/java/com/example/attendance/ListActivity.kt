@@ -34,6 +34,24 @@ class ListActivity : AppCompatActivity() {
     private val baseUrl = "https://desktop-9mp00ru.tail9646dc.ts.net"
 
     private lateinit var prefs: SharedPreferences
+    private var dark = false
+
+    // ---------------- theme colours ----------------
+
+    private val bgTop    get() = Color.parseColor(if (dark) "#0B1220" else "#DCE9FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#111827" else "#EEF2FF")
+    private val bgBot    get() = Color.parseColor(if (dark) "#1F2937" else "#FCE7F3")
+
+    private val cardBg   get() = Color.parseColor(if (dark) "#33FFFFFF" else "#CCFFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#4DFFFFFF" else "#E2E8F0")
+
+    private val textMain get() = Color.parseColor(if (dark) "#F1F5F9" else "#0F172A")
+    private val textSub  get() = Color.parseColor(if (dark) "#94A3B8" else "#475569")
+    private val accent   get() = Color.parseColor(if (dark) "#60A5FA" else "#1D4ED8")
+    private val btnBg    get() = Color.parseColor(if (dark) "#3B82F6" else "#1E293B")
+
+    // ---------------- views ----------------
+
     private lateinit var content: LinearLayout
     private lateinit var tabAttendance: TextView
     private lateinit var tabProfile: TextView
@@ -53,15 +71,21 @@ class ListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        dark = prefs.getString("dark", "0") == "1"
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(bgTop, bgMid, bgBot)
+            )
+        }
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.WHITE)
             setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp())
+            background = glass(18f)
         }
 
         val textBlock = LinearLayout(this).apply {
@@ -71,31 +95,42 @@ class ListActivity : AppCompatActivity() {
         headerName = TextView(this).apply {
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
         }
         headerSub = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(textSub)
         }
         textBlock.addView(headerName)
         textBlock.addView(headerSub)
 
+        val btnTheme = TextView(this).apply {
+            text = if (dark) "\u2600" else "\uD83C\uDF19"
+            textSize = 16f
+            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+            setTextColor(accent)
+            setOnClickListener {
+                prefs.edit().putString("dark", if (dark) "0" else "1").apply()
+                recreate()
+            }
+        }
         val btnRefresh = TextView(this).apply {
             text = "Refresh"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#1D4ED8"))
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
+            setTextColor(accent)
+            setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
         }
         val btnLogout = TextView(this).apply {
             text = "Logout"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#DC2626"))
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
+            setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
         }
 
         topBar.addView(textBlock)
+        topBar.addView(btnTheme)
         topBar.addView(btnRefresh)
         topBar.addView(btnLogout)
 
@@ -107,8 +142,8 @@ class ListActivity : AppCompatActivity() {
 
         val bottomNav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
             setPadding(10.dp(), 8.dp(), 10.dp(), 10.dp())
+            background = glass(20f)
         }
         tabAttendance = navTab("Attendance")
         tabProfile = navTab("Profile")
@@ -138,45 +173,10 @@ class ListActivity : AppCompatActivity() {
 
     // ---------------- helpers ----------------
 
-    private fun maskRow(label: String, value: String): LinearLayout {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 6.dp(), 0, 6.dp())
-        }
-
-        row.addView(TextView(this).apply {
-            text = label
-            textSize = 14f
-            setTextColor(Color.parseColor("#475569"))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-
-        val clean = value.trim()
-        val masked = if (clean.length <= 4) clean else "X".repeat(clean.length - 4) + clean.takeLast(4)
-
-        val valTv = TextView(this).apply {
-            text = masked
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
-        }
-
-        var visible = false
-
-        val eye = TextView(this).apply {
-            text = "\uD83D\uDC41"
-            textSize = 16f
-            setPadding(10.dp(), 0, 0, 0)
-            setOnClickListener {
-                visible = !visible
-                valTv.text = if (visible) clean else masked
-            }
-        }
-
-        row.addView(valTv)
-        row.addView(eye)
-        return row
+    private fun glass(radius: Float): GradientDrawable = GradientDrawable().apply {
+        cornerRadius = radius * resources.displayMetrics.density
+        setColor(cardBg)
+        setStroke(1.dp(), stroke)
     }
 
     private fun navTab(label: String): TextView = TextView(this).apply {
@@ -184,24 +184,20 @@ class ListActivity : AppCompatActivity() {
         textSize = 13.5f
         gravity = Gravity.CENTER
         setPadding(0, 10.dp(), 0, 10.dp())
-        setTextColor(Color.parseColor("#94A3B8"))
+        setTextColor(textSub)
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
-        background = GradientDrawable().apply {
-            cornerRadius = 16.dp().toFloat()
-            setColor(Color.parseColor("#CCFFFFFF"))
-            setStroke(1.dp(), Color.parseColor("#E2E8F0"))
-        }
+        background = glass(20f)
     }
 
     private fun title(t: String): TextView = TextView(this).apply {
         text = t
         textSize = 16f
         setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.parseColor("#0F172A"))
+        setTextColor(textMain)
         setPadding(0, 0, 0, 8.dp())
     }
 
@@ -212,38 +208,44 @@ class ListActivity : AppCompatActivity() {
         addView(TextView(this@ListActivity).apply {
             text = label
             textSize = 14f
-            setTextColor(Color.parseColor("#475569"))
+            setTextColor(textSub)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
         addView(TextView(this@ListActivity).apply {
             text = value
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
         })
     }
 
-    private fun tile(label: String, value: String, color: String, onClick: (() -> Unit)? = null): LinearLayout =
+    private fun tile(label: String, value: String, selected: Boolean, onClick: (() -> Unit)? = null): LinearLayout =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(10.dp(), 14.dp(), 10.dp(), 14.dp())
+
             background = GradientDrawable().apply {
                 cornerRadius = 18.dp().toFloat()
-                setColor(Color.parseColor("#CCFFFFFF"))
-                setStroke(1.dp(), Color.parseColor("#E2E8F0"))
+                if (selected) {
+                    setColor(btnBg)
+                    setStroke(1.dp(), btnBg)
+                } else {
+                    setColor(cardBg)
+                    setStroke(1.dp(), stroke)
+                }
             }
 
             addView(TextView(this@ListActivity).apply {
                 text = value
                 textSize = 22f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(color))
+                setTextColor(if (selected) Color.WHITE else textMain)
             })
             addView(TextView(this@ListActivity).apply {
                 text = label
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#475569"))
+                setTextColor(if (selected) Color.WHITE else textSub)
                 gravity = Gravity.CENTER
             })
 
@@ -256,7 +258,7 @@ class ListActivity : AppCompatActivity() {
                 android.R.layout.simple_spinner_item, items) {
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                     val v = super.getView(position, convertView, parent) as TextView
-                    v.setTextColor(Color.parseColor("#0F172A"))
+                    v.setTextColor(textMain)
                     v.textSize = 14f
                     return v
                 }
@@ -283,8 +285,9 @@ class ListActivity : AppCompatActivity() {
         val tabs = listOf(tabAttendance, tabProfile)
         tabs.forEachIndexed { i, t ->
             val on = i == activeTab
-            t.setTextColor(if (on) Color.parseColor("#1E293B") else Color.parseColor("#94A3B8"))
+            t.setTextColor(if (on) textMain else textSub)
             t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            t.background = if (on) glass(14f) else null
         }
 
         content.removeAllViews()
@@ -327,15 +330,16 @@ class ListActivity : AppCompatActivity() {
 
         val tileRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
 
-        tileRow.addView(tile("Total", total.toString(), "#0F172A"),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
+        tileRow.addView(tile("Total", total.toString(), !onlyMarked) {
+            if (onlyMarked) { onlyMarked = false; render() }
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
 
-        tileRow.addView(tile(if (onlyMarked) "Showing Marked" else "Marked Today", marked.toString(), "#1B873F") {
+        tileRow.addView(tile("Marked Today", marked.toString(), onlyMarked) {
             onlyMarked = !onlyMarked
             render()
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = 8.dp() })
 
-        tileRow.addView(tile("Requests", requests.toString(), "#B45309") {
+        tileRow.addView(tile("Requests", requests.toString(), false) {
             startActivity(Intent(this, RequestsActivity::class.java))
         }, LinearLayout.LayoutParams(0, -2, 1f))
 
@@ -358,7 +362,7 @@ class ListActivity : AppCompatActivity() {
                 val cb = CheckBox(this).apply {
                     text = "${s.optInt("batchRoll")}  ${s.optString("name")}   ${s.optInt("cnt")}/5"
                     isEnabled = !done
-                    setTextColor(Color.parseColor(if (done) "#94A3B8" else "#0F172A"))
+                    setTextColor(if (done) textSub else textMain)
                     setTextSize(14f)
                 }
                 listCard.addView(cb)
@@ -371,7 +375,7 @@ class ListActivity : AppCompatActivity() {
             listCard.addView(TextView(this).apply {
                 text = "No students"
                 textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(textSub)
             })
         }
 
@@ -379,7 +383,7 @@ class ListActivity : AppCompatActivity() {
 
         val btnMark = MaterialButton(this).apply {
             text = "Mark Present"
-            setBackgroundColor(Color.parseColor("#1E293B"))
+            setBackgroundColor(btnBg)
             setTextColor(Color.WHITE)
             setOnClickListener { markSelected() }
         }
@@ -399,9 +403,8 @@ class ListActivity : AppCompatActivity() {
         c.addView(title("Profile"))
         c.addView(row("Teacher ID", t.optString("tid", "-")))
         c.addView(row("Name", t.optString("name", "-")))
-        c.addView(maskRow("Mobile", t.optString("mobile", "-")))
+        c.addView(row("Mobile", t.optString("mobile", "-")))
         c.addView(row("Email", t.optString("email", "-")))
-		c.addView(maskRow("Aadhaar", t.optString("aadhaar", "-")))
         c.addView(row("Gender", t.optString("gender", "-")))
         c.addView(row("Type", t.optString("type", "-")))
         c.addView(row("Subjects", t.optString("subjects", "-")))

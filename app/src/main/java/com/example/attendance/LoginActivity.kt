@@ -29,13 +29,34 @@ class LoginActivity : AppCompatActivity() {
     private val baseUrl = "https://desktop-9mp00ru.tail9646dc.ts.net"
 
     private var isTeacher = true
+    private var dark = false
+
+    // ---------------- theme colours ----------------
+
+    private val bgTop    get() = Color.parseColor(if (dark) "#0B1220" else "#DCE9FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#111827" else "#EEF2FF")
+    private val bgBot    get() = Color.parseColor(if (dark) "#1F2937" else "#FCE7F3")
+
+    private val cardBg   get() = Color.parseColor(if (dark) "#33FFFFFF" else "#CCFFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#4DFFFFFF" else "#E2E8F0")
+
+    private val textMain get() = Color.parseColor(if (dark) "#F1F5F9" else "#0F172A")
+    private val textSub  get() = Color.parseColor(if (dark) "#94A3B8" else "#475569")
+    private val accent   get() = Color.parseColor(if (dark) "#60A5FA" else "#1D4ED8")
+    private val btnBg    get() = Color.parseColor(if (dark) "#3B82F6" else "#1E293B")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        dark = prefs.getString("dark", "0") == "1"
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(bgTop, bgMid, bgBot)
+            )
+        }
 
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,23 +68,43 @@ class LoginActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(22.dp(), 26.dp(), 22.dp(), 26.dp())
             background = GradientDrawable().apply {
-                cornerRadius = 18.dp().toFloat()
-                setColor(Color.WHITE)
-                setStroke(1.dp(), Color.parseColor("#E2E8F0"))
+                cornerRadius = 22.dp().toFloat()
+                setColor(cardBg)
+                setStroke(1.dp(), stroke)
             }
         }
 
-        card.addView(TextView(this).apply {
+        // title row + theme button
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        titleRow.addView(TextView(this).apply {
             text = "Arcade"
-            textSize = 22f
+            textSize = 24f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
+
+        titleRow.addView(TextView(this).apply {
+            text = if (dark) "\u2600" else "\uD83C\uDF19"
+            textSize = 18f
+            setPadding(10.dp(), 4.dp(), 4.dp(), 4.dp())
+            setTextColor(accent)
+            setOnClickListener {
+                prefs.edit().putString("dark", if (dark) "0" else "1").apply()
+                recreate()
+            }
+        })
+
+        card.addView(titleRow)
 
         card.addView(TextView(this).apply {
             text = "Teacher | Student"
             textSize = 13f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(textSub)
             setPadding(0, 4.dp(), 0, 18.dp())
         })
 
@@ -77,14 +118,14 @@ class LoginActivity : AppCompatActivity() {
         }
 
         fun styleRole() {
-            val dark = Color.parseColor("#1E293B")
-            val light = Color.parseColor("#E2E8F0")
+            val on  = btnBg
+            val off = if (dark) Color.parseColor("#22FFFFFF") else Color.parseColor("#E2E8F0")
 
-            btnTeacher.setBackgroundColor(if (isTeacher) dark else light)
-            btnTeacher.setTextColor(if (isTeacher) Color.WHITE else Color.parseColor("#334155"))
+            btnTeacher.setBackgroundColor(if (isTeacher) on else off)
+            btnTeacher.setTextColor(if (isTeacher) Color.WHITE else textSub)
 
-            btnStudent.setBackgroundColor(if (!isTeacher) dark else light)
-            btnStudent.setTextColor(if (!isTeacher) Color.WHITE else Color.parseColor("#334155"))
+            btnStudent.setBackgroundColor(if (!isTeacher) on else off)
+            btnStudent.setTextColor(if (!isTeacher) Color.WHITE else textSub)
         }
         styleRole()
 
@@ -92,11 +133,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "Teacher ID"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         val tid = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            setTextColor(Color.parseColor("#0F172A"))
-            setHintTextColor(Color.parseColor("#475569"))
+            setTextColor(textMain)
+            setHintTextColor(textSub)
         }
         tidLayout.addView(tid)
 
@@ -104,11 +147,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "PIN"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         val pin = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-			setTextColor(Color.parseColor("#0F172A"))
-            setHintTextColor(Color.parseColor("#475569"))
+            setTextColor(textMain)
+            setHintTextColor(textSub)
         }
         pinLayout.addView(pin)
 
@@ -116,11 +161,13 @@ class LoginActivity : AppCompatActivity() {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         val roll = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-		    setTextColor(Color.parseColor("#0F172A"))
-            setHintTextColor(Color.parseColor("#475569"))
+            setTextColor(textMain)
+            setHintTextColor(textSub)
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(roll)
@@ -129,18 +176,20 @@ class LoginActivity : AppCompatActivity() {
             hint = "Mobile last 4"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         val mob = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            setTextColor(Color.parseColor("#0F172A"))
-            setHintTextColor(Color.parseColor("#475569"))
+            setTextColor(textMain)
+            setHintTextColor(textSub)
         }
-		mobLayout.addView(mob)  
-		
+        mobLayout.addView(mob)
+
         val btnLogin = MaterialButton(this).apply {
             text = "Login"
             textSize = 15f
-            setBackgroundColor(Color.parseColor("#1E293B"))
+            setBackgroundColor(btnBg)
             setTextColor(Color.WHITE)
         }
 
@@ -178,7 +227,10 @@ class LoginActivity : AppCompatActivity() {
                     try {
                         val req = Request.Builder().url("$baseUrl/api/login").post(body).build()
                         OkHttpClient().newCall(req).execute().use { res ->
-                            val j = JSONObject(res.body!!.string())
+                            val s = res.body?.string() ?: ""
+                            if (s.isEmpty()) return@use
+
+                            val j = JSONObject(s)
                             runOnUiThread {
                                 if (j.optBoolean("ok")) {
                                     prefs.edit()
@@ -207,13 +259,16 @@ class LoginActivity : AppCompatActivity() {
                     try {
                         val req = Request.Builder().url("$baseUrl/api/student").post(body).build()
                         OkHttpClient().newCall(req).execute().use { res ->
-                            val j = JSONObject(res.body!!.string())
+                            val s = res.body?.string() ?: ""
+                            if (s.isEmpty()) return@use
+
+                            val j = JSONObject(s)
                             runOnUiThread {
                                 if (j.optBoolean("ok")) {
                                     prefs.edit()
                                         .putString("student_roll", rollStr)
                                         .putString("student_mob", mobStr)
-                                        .putString("student_json", j.toString())
+                                        .putString("student_$rollStr", j.toString())
                                         .apply()
                                     startActivity(Intent(this, StudentActivity::class.java))
                                 } else {

@@ -9,17 +9,17 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.Spinner
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import okhttp3.FormBody
@@ -35,6 +35,23 @@ class StudentActivity : AppCompatActivity() {
     private val baseUrl = "https://desktop-9mp00ru.tail9646dc.ts.net"
 
     private lateinit var prefs: SharedPreferences
+    private var dark = false
+
+    // ---------------- theme colours ----------------
+
+    private val bgTop    get() = Color.parseColor(if (dark) "#0B1220" else "#DCE9FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#111827" else "#EEF2FF")
+    private val bgBot    get() = Color.parseColor(if (dark) "#1F2937" else "#FCE7F3")
+
+    private val cardBg   get() = Color.parseColor(if (dark) "#33FFFFFF" else "#CCFFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#4DFFFFFF" else "#E2E8F0")
+
+    private val textMain get() = Color.parseColor(if (dark) "#F1F5F9" else "#0F172A")
+    private val textSub  get() = Color.parseColor(if (dark) "#94A3B8" else "#475569")
+    private val accent   get() = Color.parseColor(if (dark) "#60A5FA" else "#1D4ED8")
+    private val btnBg    get() = Color.parseColor(if (dark) "#3B82F6" else "#1E293B")
+
+    // ---------------- views ----------------
 
     private lateinit var loginScreen: LinearLayout
     private lateinit var dashboardScreen: LinearLayout
@@ -53,9 +70,16 @@ class StudentActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#F1F5F9")) }
+        prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        dark = prefs.getString("dark", "0") == "1"
+
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(bgTop, bgMid, bgBot)
+            )
+        }
 
         // ---------------- LOGIN ----------------
         loginScreen = LinearLayout(this).apply {
@@ -70,22 +94,26 @@ class StudentActivity : AppCompatActivity() {
             text = "Student Portal"
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
         })
 
         loginCard.addView(TextView(this).apply {
             text = "Enter roll number and last 4 mobile digits"
             textSize = 13f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(textSub)
             setPadding(0, 4.dp(), 0, 18.dp())
         })
 
         val rollLayout = TextInputLayout(this).apply {
             hint = "Roll Number"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         rollInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(textMain)
+            setHintTextColor(textSub)
             setText(prefs.getString("student_roll", ""))
         }
         rollLayout.addView(rollInput)
@@ -93,9 +121,13 @@ class StudentActivity : AppCompatActivity() {
         val mobLayout = TextInputLayout(this).apply {
             hint = "Mobile last 4"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            setHintTextColor(textSub)
+            boxStrokeColor = textSub
         }
         mobInput = TextInputEditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(textMain)
+            setHintTextColor(textSub)
             setText(prefs.getString("student_mob", ""))
         }
         mobLayout.addView(mobInput)
@@ -103,7 +135,7 @@ class StudentActivity : AppCompatActivity() {
         btnLogin = MaterialButton(this).apply {
             text = "Login"
             textSize = 15f
-            setBackgroundColor(Color.parseColor("#1E293B"))
+            setBackgroundColor(btnBg)
             setTextColor(Color.WHITE)
         }
 
@@ -121,8 +153,8 @@ class StudentActivity : AppCompatActivity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.WHITE)
             setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp())
+            background = glass(18f)
         }
 
         val textBlock = LinearLayout(this).apply {
@@ -132,31 +164,42 @@ class StudentActivity : AppCompatActivity() {
         headerName = TextView(this).apply {
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
         }
         headerSub = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(textSub)
         }
         textBlock.addView(headerName)
         textBlock.addView(headerSub)
 
+        val btnTheme = TextView(this).apply {
+            text = if (dark) "\u2600" else "\uD83C\uDF19"
+            textSize = 16f
+            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+            setTextColor(accent)
+            setOnClickListener {
+                prefs.edit().putString("dark", if (dark) "0" else "1").apply()
+                recreate()
+            }
+        }
         val btnRefresh = TextView(this).apply {
             text = "Refresh"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#1D4ED8"))
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
+            setTextColor(accent)
+            setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
         }
         val btnLogout = TextView(this).apply {
             text = "Logout"
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#DC2626"))
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
+            setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
         }
 
         topBar.addView(textBlock)
+        topBar.addView(btnTheme)
         topBar.addView(btnRefresh)
         topBar.addView(btnLogout)
 
@@ -168,8 +211,8 @@ class StudentActivity : AppCompatActivity() {
 
         val bottomNav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.WHITE)
             setPadding(10.dp(), 8.dp(), 10.dp(), 10.dp())
+            background = glass(20f)
         }
         tabHome = navTab("Home")
         tabFees = navTab("Fees")
@@ -207,7 +250,7 @@ class StudentActivity : AppCompatActivity() {
                     prefs.edit()
                         .putString("student_roll", roll)
                         .putString("student_mob", mob)
-						.putString ("student_$roll", j.toString())
+                        .putString("student_$roll", j.toString())
                         .apply()
 
                     studentJson = j
@@ -238,7 +281,6 @@ class StudentActivity : AppCompatActivity() {
         tabFees.setOnClickListener { activeTab = 1; render() }
         tabMe.setOnClickListener   { activeTab = 2; render() }
 
-        // app khulte hi cached data se dashboard
         val lastRoll = prefs.getString("student_roll", "") ?: ""
         val cached = if (lastRoll.isEmpty()) null else prefs.getString("student_$lastRoll", null)
 
@@ -249,9 +291,56 @@ class StudentActivity : AppCompatActivity() {
         }
     }
 
-    // ---------------- HELPERS ----------------
-	
-	private fun maskRow(label: String, value: String): LinearLayout {
+    // ---------------- glass helpers ----------------
+
+    private fun glass(radius: Float): GradientDrawable = GradientDrawable().apply {
+        cornerRadius = radius * resources.displayMetrics.density
+        setColor(cardBg)
+        setStroke(1.dp(), stroke)
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
+        background = glass(20f)
+    }
+
+    private fun navTab(label: String): TextView = TextView(this).apply {
+        text = label
+        textSize = 13.5f
+        gravity = Gravity.CENTER
+        setPadding(0, 10.dp(), 0, 10.dp())
+        setTextColor(textSub)
+    }
+
+    private fun title(t: String): TextView = TextView(this).apply {
+        text = t
+        textSize = 16f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(textMain)
+        setPadding(0, 0, 0, 8.dp())
+    }
+
+    private fun row(label: String, value: String): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, 7.dp(), 0, 7.dp())
+
+        addView(TextView(this@StudentActivity).apply {
+            text = label
+            textSize = 14f
+            setTextColor(textSub)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+
+        addView(TextView(this@StudentActivity).apply {
+            text = value
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textMain)
+        })
+    }
+
+    private fun maskRow(label: String, value: String): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -261,7 +350,7 @@ class StudentActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = label
             textSize = 14f
-            setTextColor(Color.parseColor("#475569"))
+            setTextColor(textSub)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
 
@@ -272,7 +361,7 @@ class StudentActivity : AppCompatActivity() {
             text = masked
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
+            setTextColor(textMain)
         }
 
         var visible = false
@@ -292,50 +381,7 @@ class StudentActivity : AppCompatActivity() {
         return row
     }
 
-    private fun navTab(label: String): TextView = TextView(this).apply {
-        text = label
-        textSize = 13.5f
-        gravity = Gravity.CENTER
-        setPadding(0, 10.dp(), 0, 10.dp())
-        setTextColor(Color.parseColor("#94A3B8"))
-    }
-
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
-        background = GradientDrawable().apply {
-            cornerRadius = 16.dp().toFloat()
-            setColor(Color.WHITE)
-            setStroke(1.dp(), Color.parseColor("#E2E8F0"))
-        }
-    }
-
-    private fun title(t: String): TextView = TextView(this).apply {
-        text = t
-        textSize = 16f
-        setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.parseColor("#0F172A"))
-        setPadding(0, 0, 0, 8.dp())
-    }
-
-    private fun row(label: String, value: String): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, 7.dp(), 0, 7.dp())
-
-        addView(TextView(this@StudentActivity).apply {
-            text = label
-            textSize = 14f
-            setTextColor(Color.parseColor("#475569"))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-
-        addView(TextView(this@StudentActivity).apply {
-            text = value
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0F172A"))
-        })
-    }
+    // ---------------- network ----------------
 
     private fun fetch(roll: String, mob: String, done: (JSONObject?) -> Unit) {
         Thread {
@@ -352,7 +398,7 @@ class StudentActivity : AppCompatActivity() {
 
                 client.newCall(req).execute().use { res ->
                     val s = res.body?.string()
-                    if (s != null) result = JSONObject(s)
+                    if (s != null && s.isNotEmpty()) result = JSONObject(s)
                 }
             } catch (e: Exception) {
                 result = null
@@ -418,6 +464,8 @@ class StudentActivity : AppCompatActivity() {
         render()
     }
 
+    // ---------------- render ----------------
+
     private fun render() {
         val j = studentJson ?: return
 
@@ -427,8 +475,9 @@ class StudentActivity : AppCompatActivity() {
         val tabs = listOf(tabHome, tabFees, tabMe)
         tabs.forEachIndexed { i, t ->
             val on = i == activeTab
-            t.setTextColor(if (on) Color.parseColor("#1E293B") else Color.parseColor("#94A3B8"))
+            t.setTextColor(if (on) textMain else textSub)
             t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            t.background = if (on) glass(14f) else null
         }
 
         content.removeAllViews()
@@ -455,7 +504,7 @@ class StudentActivity : AppCompatActivity() {
         val btnReq = MaterialButton(this).apply {
             text = if (pending) "Request Sent - wait" else "Request Attendance"
             isEnabled = !pending
-            setBackgroundColor(Color.parseColor(if (pending) "#94A3B8" else "#1E293B"))
+            setBackgroundColor(if (pending) Color.parseColor("#94A3B8") else btnBg)
             setTextColor(Color.WHITE)
             setOnClickListener { sendRequest() }
         }
@@ -488,7 +537,7 @@ class StudentActivity : AppCompatActivity() {
             c2.addView(TextView(this).apply {
                 text = "No Payment yet"
                 textSize = 13f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(textSub)
             })
         } else {
             for (i in 0 until tx.length()) {
@@ -501,8 +550,8 @@ class StudentActivity : AppCompatActivity() {
         }
         content.addView(c2, LinearLayout.LayoutParams(-1, -2))
     }
-	
-	private fun showEditDialog() {
+
+    private fun showEditDialog() {
         val fields = listOf("mobile", "email", "address", "father", "mother", "gender")
         val labels = listOf("Mobile", "Email", "Address", "Father", "Mother", "Gender")
 
@@ -536,13 +585,14 @@ class StudentActivity : AppCompatActivity() {
             return
         }
 
-        val roll = prefs.getString("student_roll", "") ?: ""
-        val mob  = prefs.getString("student_mob", "") ?: ""
+        val uid = studentJson?.optInt("uid", 0) ?: 0
+        val mob = prefs.getString("student_mob", "") ?: ""
 
         Thread {
             try {
                 val body = FormBody.Builder()
-                    .add("roll", roll).add("mob", mob)
+                    .add("uid", uid.toString())
+                    .add("mob", mob)
                     .add("field", field).add("value", value)
                     .build()
 
@@ -578,15 +628,14 @@ class StudentActivity : AppCompatActivity() {
         c.addView(row("Address", j.optString("address", "-")))
         c.addView(maskRow("Aadhaar", j.optString("aadhaar", "-")))
         content.addView(c, LinearLayout.LayoutParams(-1, -2))
-		
-		val btnEdit = MaterialButton(this).apply {
+
+        val btnEdit = MaterialButton(this).apply {
             text = "Edit Profile"
-            setBackgroundColor(Color.parseColor("#1E293B"))
+            setBackgroundColor(btnBg)
             setTextColor(Color.WHITE)
             setOnClickListener { showEditDialog() }
         }
-        content.addView(btnEdit, LinearLayout.LayoutParams(-1, 50.dp()))
-
+        content.addView(btnEdit, LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 12.dp() })
     }
 
     override fun onBackPressed() {
