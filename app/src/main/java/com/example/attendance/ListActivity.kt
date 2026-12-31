@@ -26,7 +26,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
-class RequestsActivity : AppCompatActivity() {
+class ListActivity : AppCompatActivity() {
 
     private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
     private fun hex(c: String) = Color.parseColor(c)
