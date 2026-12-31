@@ -621,6 +621,7 @@ class StudentActivity : AppCompatActivity() {
     private fun renderMe(j: JSONObject) {
         val c = card()
         c.addView(title("Profile"))
+		c.addView(maskRow("UID", j.optString("uid", "-")))
         c.addView(maskRow("Mobile", j.optString("mob", "-")))
         c.addView(row("Email", j.optString("email", "-")))
         c.addView(row("Gender", j.optString("gender", "-")))
