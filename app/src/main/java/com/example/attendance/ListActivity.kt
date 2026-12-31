@@ -138,6 +138,47 @@ class ListActivity : AppCompatActivity() {
 
     // ---------------- helpers ----------------
 
+    private fun maskRow(label: String, value: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 6.dp(), 0, 6.dp())
+        }
+
+        row.addView(TextView(this).apply {
+            text = label
+            textSize = 14f
+            setTextColor(Color.parseColor("#475569"))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+
+        val clean = value.trim()
+        val masked = if (clean.length <= 4) clean else "X".repeat(clean.length - 4) + clean.takeLast(4)
+
+        val valTv = TextView(this).apply {
+            text = masked
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F172A"))
+        }
+
+        var visible = false
+
+        val eye = TextView(this).apply {
+            text = "\uD83D\uDC41"
+            textSize = 16f
+            setPadding(10.dp(), 0, 0, 0)
+            setOnClickListener {
+                visible = !visible
+                valTv.text = if (visible) clean else masked
+            }
+        }
+
+        row.addView(valTv)
+        row.addView(eye)
+        return row
+    }
+
     private fun navTab(label: String): TextView = TextView(this).apply {
         text = label
         textSize = 13.5f
@@ -358,8 +399,9 @@ class ListActivity : AppCompatActivity() {
         c.addView(title("Profile"))
         c.addView(row("Teacher ID", t.optString("tid", "-")))
         c.addView(row("Name", t.optString("name", "-")))
-        c.addView(row("Mobile", t.optString("mobile", "-")))
+        c.addView(maskRow("Mobile", t.optString("mobile", "-")))
         c.addView(row("Email", t.optString("email", "-")))
+		c.addView(maskRow("Aadhaar", t.optString("aadhaar", "-")))
         c.addView(row("Gender", t.optString("gender", "-")))
         c.addView(row("Type", t.optString("type", "-")))
         c.addView(row("Subjects", t.optString("subjects", "-")))

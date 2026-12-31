@@ -14,6 +14,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Spinner
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -203,14 +207,13 @@ class StudentActivity : AppCompatActivity() {
                     prefs.edit()
                         .putString("student_roll", roll)
                         .putString("student_mob", mob)
-                        .putString("student_json", j.toString())
-						.putString ("student_mob_$roll", mob)
+						.putString ("student_$roll", j.toString())
                         .apply()
 
                     studentJson = j
                     showDashboard()
                 } else {
-                    val cached = prefs.getString("student_json", null)
+                    val cached = prefs.getString("student_$roll", null)
 
                     if (cached != null) {
                         studentJson = JSONObject(cached)
@@ -247,6 +250,47 @@ class StudentActivity : AppCompatActivity() {
     }
 
     // ---------------- HELPERS ----------------
+	
+	private fun maskRow(label: String, value: String): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 6.dp(), 0, 6.dp())
+        }
+
+        row.addView(TextView(this).apply {
+            text = label
+            textSize = 14f
+            setTextColor(Color.parseColor("#475569"))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+
+        val clean = value.trim()
+        val masked = if (clean.length <= 4) clean else "X".repeat(clean.length - 4) + clean.takeLast(4)
+
+        val valTv = TextView(this).apply {
+            text = masked
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F172A"))
+        }
+
+        var visible = false
+
+        val eye = TextView(this).apply {
+            text = "\uD83D\uDC41"
+            textSize = 16f
+            setPadding(10.dp(), 0, 0, 0)
+            setOnClickListener {
+                visible = !visible
+                valTv.text = if (visible) clean else masked
+            }
+        }
+
+        row.addView(valTv)
+        row.addView(eye)
+        return row
+    }
 
     private fun navTab(label: String): TextView = TextView(this).apply {
         text = label
@@ -457,18 +501,92 @@ class StudentActivity : AppCompatActivity() {
         }
         content.addView(c2, LinearLayout.LayoutParams(-1, -2))
     }
+	
+	private fun showEditDialog() {
+        val fields = listOf("mobile", "email", "address", "father", "mother")
+        val labels = listOf("Mobile", "Email", "Address", "Father", "Mother")
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 20, 40, 0)
+        }
+
+        val spin = Spinner(this).apply {
+            adapter = ArrayAdapter(this@StudentActivity,
+                android.R.layout.simple_spinner_dropdown_item, labels)
+        }
+        val input = EditText(this).apply { hint = "New value" }
+
+        box.addView(spin)
+        box.addView(input)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Edit Profile")
+            .setView(box)
+            .setPositiveButton("Send Request") { _, _ ->
+                sendEditRequest(fields[spin.selectedItemPosition], input.text.toString().trim())
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun sendEditRequest(field: String, value: String) {
+        if (value.isEmpty()) {
+            Toast.makeText(this, "Enter new value", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val roll = prefs.getString("student_roll", "") ?: ""
+        val mob  = prefs.getString("student_mob", "") ?: ""
+
+        Thread {
+            try {
+                val body = FormBody.Builder()
+                    .add("roll", roll).add("mob", mob)
+                    .add("field", field).add("value", value)
+                    .build()
+
+                val req = Request.Builder().url("$baseUrl/api/student/edit-request").post(body).build()
+
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val s = res.body?.string() ?: ""
+                    if (s.isEmpty()) return@use
+
+                    val j = JSONObject(s)
+                    runOnUiThread {
+                        if (j.optBoolean("ok")) {
+                            Toast.makeText(this, "Request sent", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+            }
+        }.start()
+    }
 
     private fun renderMe(j: JSONObject) {
         val c = card()
         c.addView(title("Profile"))
-        c.addView(row("Mobile", j.optString("mob", "-")))
+        c.addView(maskRow("Mobile", j.optString("mob", "-")))
         c.addView(row("Email", j.optString("email", "-")))
         c.addView(row("Gender", j.optString("gender", "-")))
         c.addView(row("Father", j.optString("father", "-")))
         c.addView(row("Mother", j.optString("mother", "-")))
         c.addView(row("Address", j.optString("address", "-")))
-        c.addView(row("Aadhaar", j.optString("aadhaar", "-")))
+        c.addView(maskRow("Aadhaar", j.optString("aadhaar", "-")))
         content.addView(c, LinearLayout.LayoutParams(-1, -2))
+		
+		val btnEdit = MaterialButton(this).apply {
+            text = "Edit Profile"
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setTextColor(Color.WHITE)
+            setOnClickListener { showEditDialog() }
+        }
+        content.addView(btnEdit, LinearLayout.LayoutParams(-1, 50.dp()))
+
     }
 
     override fun onBackPressed() {
