@@ -38,19 +38,19 @@ class StudentActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
     private var dark = false
 
-    // ---------------- theme colours ----------------
+    // ---------------- theme colours (charcoal-purple + lavender glass) ----------------
 
-    private val bgTop    get() = Color.parseColor(if (dark) "#0B1220" else "#DCE9FF")
-    private val bgMid    get() = Color.parseColor(if (dark) "#111827" else "#EEF2FF")
-    private val bgBot    get() = Color.parseColor(if (dark) "#1F2937" else "#FCE7F3")
+    private val bgTop    get() = Color.parseColor(if (dark) "#0A090F" else "#5E4795")
+    private val bgMid    get() = Color.parseColor(if (dark) "#16102B" else "#B9AEDC")
+    private val bgBot    get() = Color.parseColor(if (dark) "#2B1F53" else "#DDD5F3")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#33FFFFFF" else "#CCFFFFFF")
-    private val stroke   get() = Color.parseColor(if (dark) "#4DFFFFFF" else "#E2E8F0")
+    private val cardBg   get() = Color.parseColor(if (dark) "#CC2B1F53" else "#CCDDD5F3")
+    private val stroke   get() = Color.parseColor(if (dark) "#669F8CFF" else "#999F9DBE")
 
-    private val textMain get() = Color.parseColor(if (dark) "#F1F5F9" else "#0F172A")
-    private val textSub  get() = Color.parseColor(if (dark) "#94A3B8" else "#475569")
-    private val accent   get() = Color.parseColor(if (dark) "#60A5FA" else "#1D4ED8")
-    private val btnBg    get() = Color.parseColor(if (dark) "#3B82F6" else "#1E293B")
+    private val textMain get() = Color.parseColor(if (dark) "#F3EEFF" else "#2A2140")
+    private val textSub  get() = Color.parseColor(if (dark) "#B8AEDB" else "#4A4468")
+    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5E4795")
+    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5E4795")
 
     // ---------------- views ----------------
 
@@ -530,23 +530,41 @@ class StudentActivity : AppCompatActivity() {
         c.addView(row("Backlog Paid", "₹${"%.0f".format(j.optDouble("backlogPaid"))}"))
         content.addView(c, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        val tx = j.optJSONArray("transactions")
+               val tx = j.optJSONArray("transactions")
         val c2 = card()
         c2.addView(title("Transactions (${tx?.length() ?: 0})"))
 
         if (tx == null || tx.length() == 0) {
             c2.addView(TextView(this).apply {
-                text = "No Payment yet"
+                text = "No payments yet"
                 textSize = 13f
                 setTextColor(textSub)
             })
         } else {
-            for (i in 0 until tx.length()) {
+            for (i in tx.length() - 1 downTo 0) {
                 val t = tx.getJSONObject(i)
-                c2.addView(row(
-                    "${t.optString("date")} ${t.optString("time")}",
-                    "₹${"%.0f".format(t.optDouble("amount"))}  ${t.optString("status")}"
-                ))
+
+                val tc = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp())
+                    background = glass(16f)
+                }
+
+                tc.addView(TextView(this).apply {
+                    text = "₹${"%.0f".format(t.optDouble("amount"))}  •  ${t.optString("status")}"
+                    textSize = 15f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(textMain)
+                })
+
+				tc.addView(row("Account", t.optString("account", "-")))
+                tc.addView(row("Method", t.optString("method", "-")))
+                tc.addView(row("Platform", t.optString("platform", "-")))
+                tc.addView(row("Transaction ID", t.optString("txid", "-")))
+                tc.addView(row("Fee Type", t.optString("feeType", "-")))
+                tc.addView(row("Date", "${t.optString("date")}  ${t.optString("time")}"))
+
+                c2.addView(tc, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() })
             }
         }
         content.addView(c2, LinearLayout.LayoutParams(-1, -2))

@@ -32,19 +32,20 @@ class LoginActivity : AppCompatActivity() {
     private var isTeacher = true
     private var dark = false
 
-    // ---------------- theme colours ----------------
+    // ---------------- theme colours (charcoal-purple + lavender glass) ----------------
 
-    private val bgTop    get() = Color.parseColor(if (dark) "#0B1220" else "#DCE9FF")
-    private val bgMid    get() = Color.parseColor(if (dark) "#111827" else "#EEF2FF")
-    private val bgBot    get() = Color.parseColor(if (dark) "#1F2937" else "#FCE7F3")
+    private val bgTop    get() = Color.parseColor(if (dark) "#0A090F" else "#5E4795")
+    private val bgMid    get() = Color.parseColor(if (dark) "#16102B" else "#B9AEDC")
+    private val bgBot    get() = Color.parseColor(if (dark) "#2B1F53" else "#DDD5F3")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#33FFFFFF" else "#CCFFFFFF")
-    private val stroke   get() = Color.parseColor(if (dark) "#4DFFFFFF" else "#E2E8F0")
+    private val cardBg   get() = Color.parseColor(if (dark) "#CC2B1F53" else "#CCDDD5F3")
+    private val stroke   get() = Color.parseColor(if (dark) "#669F8CFF" else "#999F9DBE")
 
-    private val textMain get() = Color.parseColor(if (dark) "#F1F5F9" else "#0F172A")
-    private val textSub  get() = Color.parseColor(if (dark) "#94A3B8" else "#475569")
-    private val accent   get() = Color.parseColor(if (dark) "#60A5FA" else "#1D4ED8")
-    private val btnBg    get() = Color.parseColor(if (dark) "#3B82F6" else "#1E293B")
+    private val textMain get() = Color.parseColor(if (dark) "#F3EEFF" else "#2A2140")
+    private val textSub  get() = Color.parseColor(if (dark) "#B8AEDB" else "#4A4468")
+    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5E4795")
+    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5E4795")
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
