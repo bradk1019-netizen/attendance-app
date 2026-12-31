@@ -503,8 +503,8 @@ class StudentActivity : AppCompatActivity() {
     }
 	
 	private fun showEditDialog() {
-        val fields = listOf("mobile", "email", "address", "father", "mother")
-        val labels = listOf("Mobile", "Email", "Address", "Father", "Mother")
+        val fields = listOf("mobile", "email", "address", "father", "mother", "gender")
+        val labels = listOf("Mobile", "Email", "Address", "Father", "Mother", "Gender")
 
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
