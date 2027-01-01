@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -21,6 +22,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -159,7 +161,7 @@ class ListActivity : AppCompatActivity() {
         root.addView(screen)
         setContentView(root)
 
-        btnRefresh.setOnClickListener { loadList() }
+        btnRefresh.setOnClickListener { loadList(); loadTimetable() }
         btnLogout.setOnClickListener {
             prefs.edit().remove("token").apply()
             startActivity(Intent(this, LoginActivity::class.java))
@@ -176,9 +178,15 @@ class ListActivity : AppCompatActivity() {
 
     // ---------------- helpers ----------------
 
-    private fun glass(radius: Float): GradientDrawable = GradientDrawable().apply {
+    private fun glass(radius: Float): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(
+            Color.parseColor(if (dark) "#4DFFFFFF" else "#F7FFFFFF"),
+            Color.parseColor(if (dark) "#1AFFFFFF" else "#B8FFFFFF"),
+            Color.parseColor(if (dark) "#262B1F53" else "#99DDD5F3")
+        )
+    ).apply {
         cornerRadius = radius * resources.displayMetrics.density
-        setColor(cardBg)
         setStroke(1.dp(), stroke)
     }
 
@@ -190,18 +198,114 @@ class ListActivity : AppCompatActivity() {
         setTextColor(textSub)
     }
 
-    private fun card(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
-        background = glass(20f)
-    }
-
     private fun title(t: String): TextView = TextView(this).apply {
         text = t
         textSize = 16f
         setTypeface(null, Typeface.BOLD)
         setTextColor(textMain)
         setPadding(0, 0, 0, 8.dp())
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
+        background = glass(24f)
+        elevation = 8.dp().toFloat()
+    }
+
+    private fun glassBtn(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 15f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        setPadding(0, 14.dp(), 0, 14.dp())
+        elevation = 6.dp().toFloat()
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0"),
+                Color.parseColor(if (dark) "#6C4BE0" else "#5E4795")
+            )
+        ).apply {
+            cornerRadius = 16.dp().toFloat()
+            setStroke(1.dp(), Color.parseColor("#33FFFFFF"))
+        }
+        setOnClickListener { onClick() }
+    }
+
+    private fun tile(label: String, value: String, selected: Boolean, onClick: (() -> Unit)? = null): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(10.dp(), 16.dp(), 10.dp(), 16.dp())
+            elevation = 8.dp().toFloat()
+
+            val topCol = if (selected) Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0")
+                         else Color.parseColor(if (dark) "#66FFFFFF" else "#F2FFFFFF")
+            val botCol = if (selected) Color.parseColor(if (dark) "#6C4BE0" else "#5E4795")
+                         else Color.parseColor(if (dark) "#332B1F53" else "#99DDD5F3")
+
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(topCol, botCol)
+            ).apply {
+                cornerRadius = 20.dp().toFloat()
+                setStroke(1.dp(), if (selected) Color.parseColor("#55FFFFFF") else stroke)
+            }
+
+            addView(View(this@ListActivity).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = 10.dp().toFloat()
+                    setColor(Color.parseColor(if (selected) "#33FFFFFF" else "#66FFFFFF"))
+                }
+            }, LinearLayout.LayoutParams(-1, 3.dp()).apply { bottomMargin = 8.dp() })
+
+            addView(TextView(this@ListActivity).apply {
+                text = value
+                textSize = 22f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (selected) Color.WHITE else textMain)
+            })
+            addView(TextView(this@ListActivity).apply {
+                text = label
+                textSize = 11.5f
+                setTextColor(if (selected) Color.WHITE else textSub)
+                gravity = Gravity.CENTER
+            })
+
+            if (onClick != null) setOnClickListener { onClick() }
+    }
+
+    private fun nowHHMM(): String {
+        val c = java.util.Calendar.getInstance()
+        return "%02d:%02d".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
+    }
+
+    private fun dotRow(on: Boolean, label: String, value: String): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, 7.dp(), 0, 7.dp())
+
+        addView(TextView(this@ListActivity).apply {
+            text = "\u25CF"
+            textSize = 12f
+            setTextColor(Color.parseColor(if (on) "#22C55E" else "#EF4444"))
+            setPadding(0, 0, 8.dp(), 0)
+        })
+
+        addView(TextView(this@ListActivity).apply {
+            text = label
+            textSize = 14f
+            setTextColor(textSub)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+
+        addView(TextView(this@ListActivity).apply {
+            text = value
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textMain)
+        })
     }
 
     private fun row(label: String, value: String): LinearLayout = LinearLayout(this).apply {
@@ -222,41 +326,7 @@ class ListActivity : AppCompatActivity() {
         })
     }
 
-    private fun tile(label: String, value: String, selected: Boolean, onClick: (() -> Unit)? = null): LinearLayout =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(10.dp(), 14.dp(), 10.dp(), 14.dp())
-
-            background = GradientDrawable().apply {
-                cornerRadius = 18.dp().toFloat()
-                if (selected) {
-                    setColor(btnBg)
-                    setStroke(1.dp(), btnBg)
-                } else {
-                    setColor(cardBg)
-                    setStroke(1.dp(), stroke)
-                }
-            }
-
-            addView(TextView(this@ListActivity).apply {
-                text = value
-                textSize = 22f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (selected) Color.WHITE else textMain)
-            })
-            addView(TextView(this@ListActivity).apply {
-                text = label
-                textSize = 11.5f
-                setTextColor(if (selected) Color.WHITE else textSub)
-                gravity = Gravity.CENTER
-            })
-
-            if (onClick != null) setOnClickListener { onClick() }
-        }
-
-    private fun spinner(items: List<String>, selected: String, onChange: (String) -> Unit): Spinner =
-        Spinner(this).apply {
+    private fun spinner(items: List<String>, selected: String, onChange: (String) -> Unit): Spinner = Spinner(this).apply {
             adapter = object : ArrayAdapter<String>(this@ListActivity,
                 android.R.layout.simple_spinner_item, items) {
                 override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -273,7 +343,7 @@ class ListActivity : AppCompatActivity() {
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
-        }
+	}
 		
     private fun todayCode(): String {
         val c = java.util.Calendar.getInstance()
@@ -342,7 +412,11 @@ class ListActivity : AppCompatActivity() {
             for (i in 0 until cls.length()) {
                 val c = cls.getJSONObject(i)
                 if (c.optInt("teacherId") != tidNum) continue
-                tc.addView(row("${c.optString("start")} - ${c.optString("end")}",
+
+                val now = nowHHMM()
+                val running = now >= c.optString("start") && now < c.optString("end")
+				
+                tc.addView(dotRow(running, "${c.optString("start")} - ${c.optString("end")}",
                     "${c.optString("batch")} • ${c.optString("subject")}"))
                 clsShown++
             }
@@ -443,13 +517,8 @@ class ListActivity : AppCompatActivity() {
 
         content.addView(listCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        val btnMark = MaterialButton(this).apply {
-            text = "Mark Present"
-            setBackgroundColor(btnBg)
-            setTextColor(Color.WHITE)
-            setOnClickListener { markSelected() }
-        }
-        content.addView(btnMark, LinearLayout.LayoutParams(-1, 50.dp()))
+        content.addView(glassBtn("Mark Present") { markSelected() },
+            LinearLayout.LayoutParams(-1, 50.dp()))
     }
 
     private fun renderProfile() {
@@ -474,6 +543,56 @@ class ListActivity : AppCompatActivity() {
         c.addView(row("Salary", "₹${"%.0f".format(t.optDouble("salary", 0.0))}"))
 
         content.addView(c, LinearLayout.LayoutParams(-1, -2))
+
+        content.addView(glassBtn("Change PIN") { showPinDialog() },
+            LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 12.dp() })
+    }
+
+    // ---------------- change PIN ----------------
+
+    private fun showPinDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 20, 40, 0)
+        }
+        val oldIn = EditText(this).apply { hint = "Old PIN" }
+        val newIn = EditText(this).apply { hint = "New PIN" }
+        box.addView(oldIn)
+        box.addView(newIn)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Change PIN")
+            .setView(box)
+            .setPositiveButton("Change") { _, _ ->
+                val oldPin = oldIn.text.toString().trim()
+                val newPin = newIn.text.toString().trim()
+
+                Thread {
+                    try {
+                        val body = FormBody.Builder()
+                            .add("tid", prefs.getString("tid", "") ?: "")
+                            .add("pin", prefs.getString("token", "") ?: "")
+                            .add("oldpin", oldPin)
+                            .add("newpin", newPin)
+                            .build()
+
+                        val req = Request.Builder().url("$baseUrl/api/teacher/change-pin").post(body).build()
+
+                        OkHttpClient().newCall(req).execute().use { res ->
+                            val j = JSONObject(res.body?.string() ?: "{}")
+                            runOnUiThread {
+                                Toast.makeText(this,
+                                    if (j.optBoolean("ok")) "PIN updated" else j.optString("error"),
+                                    Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                    }
+                }.start()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     // ---------------- network ----------------

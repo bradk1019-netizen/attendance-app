@@ -2,6 +2,7 @@ package com.example.attendance
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -9,13 +10,14 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import android.content.res.ColorStateList
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import okhttp3.FormBody
@@ -46,7 +48,6 @@ class LoginActivity : AppCompatActivity() {
     private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5E4795")
     private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5E4795")
 
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -69,9 +70,15 @@ class LoginActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(22.dp(), 26.dp(), 22.dp(), 26.dp())
-            background = GradientDrawable().apply {
+            elevation = 10.dp().toFloat()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.parseColor(if (dark) "#40FFFFFF" else "#F2FFFFFF"),
+                    Color.parseColor(if (dark) "#262B1F53" else "#B3DDD5F3")
+                )
+            ).apply {
                 cornerRadius = 22.dp().toFloat()
-                setColor(cardBg)
                 setStroke(1.dp(), stroke)
             }
         }
@@ -175,14 +182,14 @@ class LoginActivity : AppCompatActivity() {
         rollLayout.addView(roll)
 
         val mobLayout = TextInputLayout(this).apply {
-            hint = "Mobile last 4"
+            hint = "Password"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setBoxCornerRadii(12f, 12f, 12f, 12f)
             setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         val mob = TextInputEditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(textMain)
             setHintTextColor(ColorStateList.valueOf(textSub))
         }
@@ -195,12 +202,23 @@ class LoginActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
         }
 
+        val tvForgot = TextView(this).apply {
+            text = "Forgot password?"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(accent)
+            setPadding(0, 14.dp(), 0, 0)
+            gravity = Gravity.CENTER
+            setOnClickListener { showForgotDialog() }
+        }
+
         card.addView(roleRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() })
         card.addView(tidLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
         card.addView(pinLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
         card.addView(rollLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
         card.addView(mobLayout, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
         card.addView(btnLogin, LinearLayout.LayoutParams(-1, 52.dp()))
+        card.addView(tvForgot)
 
         screen.addView(card, LinearLayout.LayoutParams(-1, -2))
         root.addView(screen)
@@ -211,6 +229,7 @@ class LoginActivity : AppCompatActivity() {
             pinLayout.visibility  = if (isTeacher) View.VISIBLE else View.GONE
             rollLayout.visibility = if (isTeacher) View.GONE    else View.VISIBLE
             mobLayout.visibility  = if (isTeacher) View.GONE    else View.VISIBLE
+            tvForgot.visibility   = if (isTeacher) View.GONE    else View.VISIBLE
             styleRole()
         }
         applyRole()
@@ -253,9 +272,9 @@ class LoginActivity : AppCompatActivity() {
                 }.start()
             } else {
                 val rollStr = roll.text.toString().trim()
-                val mobStr  = mob.text.toString().trim()
+                val passStr = mob.text.toString().trim()
 
-                val body = FormBody.Builder().add("roll", rollStr).add("mob", mobStr).build()
+                val body = FormBody.Builder().add("roll", rollStr).add("password", passStr).build()
 
                 Thread {
                     try {
@@ -269,7 +288,7 @@ class LoginActivity : AppCompatActivity() {
                                 if (j.optBoolean("ok")) {
                                     prefs.edit()
                                         .putString("student_roll", rollStr)
-                                        .putString("student_mob", mobStr)
+                                        .putString("student_pass", passStr)
                                         .putString("student_$rollStr", j.toString())
                                         .apply()
                                     startActivity(Intent(this, StudentActivity::class.java))
@@ -284,5 +303,83 @@ class LoginActivity : AppCompatActivity() {
                 }.start()
             }
         }
+    }
+
+    // ---------------- forgot password ----------------
+
+    private fun showForgotDialog() {
+        val emailIn = EditText(this).apply { hint = "Registered email" }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Forgot Password")
+            .setView(emailIn)
+            .setPositiveButton("Send OTP") { _, _ ->
+                val email = emailIn.text.toString().trim()
+                if (email.isEmpty()) return@setPositiveButton
+
+                Thread {
+                    try {
+                        val body = FormBody.Builder().add("email", email).build()
+                        val req = Request.Builder().url("$baseUrl/api/student/forgot").post(body).build()
+
+                        OkHttpClient().newCall(req).execute().use { res ->
+                            val j = JSONObject(res.body?.string() ?: "{}")
+                            runOnUiThread {
+                                if (j.optBoolean("ok")) {
+                                    Toast.makeText(this, "OTP sent to email", Toast.LENGTH_SHORT).show()
+                                    showResetDialog(email)
+                                } else {
+                                    Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                    }
+                }.start()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showResetDialog(email: String) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 20, 40, 0)
+        }
+        val otpIn  = EditText(this).apply { hint = "OTP" }
+        val passIn = EditText(this).apply { hint = "New password" }
+        box.addView(otpIn)
+        box.addView(passIn)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Reset Password")
+            .setView(box)
+            .setPositiveButton("Reset") { _, _ ->
+                val otp  = otpIn.text.toString().trim()
+                val pass = passIn.text.toString().trim()
+
+                Thread {
+                    try {
+                        val body = FormBody.Builder()
+                            .add("email", email).add("otp", otp).add("password", pass)
+                            .build()
+                        val req = Request.Builder().url("$baseUrl/api/student/reset-password").post(body).build()
+
+                        OkHttpClient().newCall(req).execute().use { res ->
+                            val j = JSONObject(res.body?.string() ?: "{}")
+                            runOnUiThread {
+                                Toast.makeText(this,
+                                    if (j.optBoolean("ok")) "Password updated" else j.optString("error"),
+                                    Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                    }
+                }.start()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }

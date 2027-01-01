@@ -1,5 +1,4 @@
 package com.example.attendance
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
@@ -101,7 +100,7 @@ class StudentActivity : AppCompatActivity() {
         })
 
         loginCard.addView(TextView(this).apply {
-            text = "Enter roll number and last 4 mobile digits"
+            text = "Enter Password"
             textSize = 13f
             setTextColor(textSub)
             setPadding(0, 4.dp(), 0, 18.dp())
@@ -122,16 +121,16 @@ class StudentActivity : AppCompatActivity() {
         rollLayout.addView(rollInput)
 
         val mobLayout = TextInputLayout(this).apply {
-            hint = "Mobile last 4"
+            hint = "Password"
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             setHintTextColor(ColorStateList.valueOf(textSub))
             setBoxStrokeColorStateList(ColorStateList.valueOf(textSub))
         }
         mobInput = TextInputEditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(textMain)
             setHintTextColor(ColorStateList.valueOf(textSub))
-            setText(prefs.getString("student_mob", ""))
+            setText(prefs.getString("student_pass", ""))
         }
         mobLayout.addView(mobInput)
 
@@ -238,7 +237,7 @@ class StudentActivity : AppCompatActivity() {
             val mob  = mobInput.text.toString().trim()
 
             if (roll.isEmpty() || mob.isEmpty()) {
-                Toast.makeText(this, "Enter roll number and mobile digits", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Enter roll number and password", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -252,7 +251,7 @@ class StudentActivity : AppCompatActivity() {
                 if (j != null && j.optBoolean("ok")) {
                     prefs.edit()
                         .putString("student_roll", roll)
-                        .putString("student_mob", mob)
+                        .putString("student_pass", mob)
                         .putString("student_$roll", j.toString())
                         .apply()
 
@@ -296,16 +295,71 @@ class StudentActivity : AppCompatActivity() {
 
     // ---------------- glass helpers ----------------
 
-    private fun glass(radius: Float): GradientDrawable = GradientDrawable().apply {
+    private fun glass(radius: Float): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(
+            Color.parseColor(if (dark) "#4DFFFFFF" else "#F7FFFFFF"),
+            Color.parseColor(if (dark) "#1AFFFFFF" else "#B8FFFFFF"),
+            Color.parseColor(if (dark) "#262B1F53" else "#99DDD5F3")
+        )
+    ).apply {
         cornerRadius = radius * resources.displayMetrics.density
-        setColor(cardBg)
         setStroke(1.dp(), stroke)
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
-        background = glass(20f)
+        background = glass(24f)
+        elevation = 8.dp().toFloat()
+    }
+
+    private fun glassBtn(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 15f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER
+        setPadding(0, 14.dp(), 0, 14.dp())
+        elevation = 6.dp().toFloat()
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0"),
+                Color.parseColor(if (dark) "#6C4BE0" else "#5E4795")
+            )
+        ).apply {
+            cornerRadius = 16.dp().toFloat()
+            setStroke(1.dp(), Color.parseColor("#33FFFFFF"))
+        }
+        setOnClickListener { onClick() }
+    }
+
+    private fun dotRow(on: Boolean, label: String, value: String): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, 7.dp(), 0, 7.dp())
+
+        addView(TextView(this@StudentActivity).apply {
+            text = "\u25CF"
+            textSize = 12f
+            setTextColor(Color.parseColor(if (on) "#22C55E" else "#EF4444"))
+            setPadding(0, 0, 8.dp(), 0)
+        })
+
+        addView(TextView(this@StudentActivity).apply {
+            text = label
+            textSize = 14f
+            setTextColor(textSub)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+
+        addView(TextView(this@StudentActivity).apply {
+            text = value
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textMain)
+        })
     }
 
     private fun navTab(label: String): TextView = TextView(this).apply {
@@ -404,7 +458,7 @@ class StudentActivity : AppCompatActivity() {
             var result: JSONObject? = null
 
             try {
-                val body = FormBody.Builder().add("roll", roll).add("mob", mob).build()
+                val body = FormBody.Builder().add("roll", roll).add("password", mob).build()
                 val req = Request.Builder().url("$baseUrl/api/student").post(body).build()
 
                 val client = OkHttpClient.Builder()
@@ -426,12 +480,13 @@ class StudentActivity : AppCompatActivity() {
 
     private fun loadTimetable(batch: String) {
         if (batch.isEmpty()) return
-        val day = todayCode()
+        val day  = todayCode()
+        val roll = prefs.getString("student_roll", "") ?: ""
 
         Thread {
             try {
                 val req = Request.Builder()
-                    .url("$baseUrl/api/timetable?day=$day&batch=$batch")
+                    .url("$baseUrl/api/timetable?day=$day&batch=$batch&roll=$roll")
                     .build()
 
                 OkHttpClient().newCall(req).execute().use { res ->
@@ -450,7 +505,7 @@ class StudentActivity : AppCompatActivity() {
 
     private fun refreshNow() {
         val roll = prefs.getString("student_roll", "") ?: ""
-        val mob  = prefs.getString("student_mob", "") ?: ""
+        val mob  = prefs.getString("student_pass", "") ?: ""
         if (roll.isEmpty() || mob.isEmpty()) return
 
         fetch(roll, mob) { j ->
@@ -465,14 +520,14 @@ class StudentActivity : AppCompatActivity() {
 
     private fun sendRequest() {
         val roll = prefs.getString("student_roll", "") ?: ""
-        val mob  = prefs.getString("student_mob", "") ?: ""
+        val mob  = prefs.getString("student_pass", "") ?: ""
         if (roll.isEmpty() || mob.isEmpty()) return
 
         Thread {
             try {
                 val body = FormBody.Builder()
                     .add("roll", roll)
-                    .add("mob", mob)
+                    .add("password", mob)
                     .add("lat", "")
                     .add("lon", "")
                     .build()
@@ -568,7 +623,10 @@ class StudentActivity : AppCompatActivity() {
         if (cls != null) {
             for (i in 0 until cls.length()) {
                 val c = cls.getJSONObject(i)
-                tc.addView(row("${c.optString("start")} - ${c.optString("end")}",
+
+                val present = c.optBoolean("present", false)
+
+                tc.addView(dotRow(present, "${c.optString("start")} - ${c.optString("end")}",
                     "${c.optString("subject")} • ${c.optString("teacher")}"))
                 clsShown++
             }
@@ -670,7 +728,7 @@ class StudentActivity : AppCompatActivity() {
         }
 
         val uid = studentJson?.optInt("uid", 0) ?: 0
-        val mob = prefs.getString("student_mob", "") ?: ""
+        val mob = prefs.getString("student_pass", "") ?: ""
 
         Thread {
             try {
@@ -714,13 +772,60 @@ class StudentActivity : AppCompatActivity() {
         c.addView(maskRow("Aadhaar", j.optString("aadhaar", "-")))
         content.addView(c, LinearLayout.LayoutParams(-1, -2))
 
-        val btnEdit = MaterialButton(this).apply {
-            text = "Edit Profile"
-            setBackgroundColor(btnBg)
-            setTextColor(Color.WHITE)
-            setOnClickListener { showEditDialog() }
+        content.addView(glassBtn("Edit Profile") { showEditDialog() },
+            LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 12.dp() })
+
+        content.addView(glassBtn("Change Password") { showPasswordDialog() },
+            LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 10.dp() })
+    }
+
+    // ---------------- change password ----------------
+
+    private fun showPasswordDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 20, 40, 0)
         }
-        content.addView(btnEdit, LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 12.dp() })
+        val oldIn = EditText(this).apply { hint = "Old password" }
+        val newIn = EditText(this).apply { hint = "New password" }
+        box.addView(oldIn)
+        box.addView(newIn)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Change Password")
+            .setView(box)
+            .setPositiveButton("Change") { _, _ ->
+                val oldPass = oldIn.text.toString().trim()
+                val newPass = newIn.text.toString().trim()
+
+                Thread {
+                    try {
+                        val body = FormBody.Builder()
+                            .add("roll", prefs.getString("student_roll", "") ?: "")
+                            .add("old", oldPass)
+                            .add("new", newPass)
+                            .build()
+
+                        val req = Request.Builder().url("$baseUrl/api/student/change-password").post(body).build()
+
+                        OkHttpClient().newCall(req).execute().use { res ->
+                            val j = JSONObject(res.body?.string() ?: "{}")
+                            runOnUiThread {
+                                if (j.optBoolean("ok")) {
+                                    prefs.edit().putString("student_pass", newPass).apply()
+                                    Toast.makeText(this, "Password updated", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                    }
+                }.start()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     override fun onBackPressed() {
