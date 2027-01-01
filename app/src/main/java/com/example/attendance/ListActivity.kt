@@ -60,6 +60,8 @@ class ListActivity : AppCompatActivity() {
     private lateinit var tabProfile: TextView
     private lateinit var headerName: TextView
     private lateinit var headerSub: TextView
+    private lateinit var headerDot: TextView
+    private var online = true
 
     private val checks = mutableListOf<Pair<Int, CheckBox>>()
     private var activeTab = 0
@@ -88,7 +90,7 @@ class ListActivity : AppCompatActivity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp())
+            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
             background = glass(18f)
         }
 
@@ -97,15 +99,29 @@ class ListActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         headerName = TextView(this).apply {
-            textSize = 17f
+            textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(textMain)
         }
+        headerDot = TextView(this).apply {
+            text = "\u25CF"
+            textSize = 11f
+            setTextColor(Color.parseColor("#22C55E"))
+            setPadding(8.dp(), 0, 0, 0)
+        }
         headerSub = TextView(this).apply {
-            textSize = 12f
+            textSize = 11f
             setTextColor(textSub)
         }
-        textBlock.addView(headerName)
+
+        val nameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(headerName)
+            addView(headerDot)
+        }
+
+        textBlock.addView(nameRow)
         textBlock.addView(headerSub)
 
         val btnTheme = TextView(this).apply {
@@ -154,7 +170,9 @@ class ListActivity : AppCompatActivity() {
         bottomNav.addView(tabAttendance, LinearLayout.LayoutParams(0, -2, 1f))
         bottomNav.addView(tabProfile, LinearLayout.LayoutParams(0, -2, 1f))
 
-        screen.addView(topBar, LinearLayout.LayoutParams(-1, -2))
+        screen.addView(topBar, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 8.dp()
+        })
         screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2))
 
@@ -281,17 +299,26 @@ class ListActivity : AppCompatActivity() {
         return "%02d:%02d".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
     }
 
-    private fun dotRow(on: Boolean, label: String, value: String): LinearLayout = LinearLayout(this).apply {
+    private fun dotRow(on: Boolean, label: String, value: String, blink: Boolean = false): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, 7.dp(), 0, 7.dp())
 
-        addView(TextView(this@ListActivity).apply {
+        val dot = TextView(this@ListActivity).apply {
             text = "\u25CF"
             textSize = 12f
             setTextColor(Color.parseColor(if (on) "#22C55E" else "#EF4444"))
             setPadding(0, 0, 8.dp(), 0)
-        })
+        }
+        addView(dot)
+
+        if (blink) {
+            val anim = android.animation.ObjectAnimator.ofFloat(dot, "alpha", 1f, 0.15f)
+            anim.duration = 550
+            anim.repeatCount = android.animation.ValueAnimator.INFINITE
+            anim.repeatMode = android.animation.ValueAnimator.REVERSE
+            anim.start()
+        }
 
         addView(TextView(this@ListActivity).apply {
             text = label
@@ -388,6 +415,8 @@ class ListActivity : AppCompatActivity() {
             headerSub.text = "ID ${t.optString("tid", "")} • ${t.optString("type", "")}"
         }
 
+        headerDot.setTextColor(Color.parseColor(if (online) "#22C55E" else "#F59E0B"))
+
         val tabs = listOf(tabAttendance, tabProfile)
         tabs.forEachIndexed { i, t ->
             val on = i == activeTab
@@ -417,7 +446,7 @@ class ListActivity : AppCompatActivity() {
                 val running = now >= c.optString("start") && now < c.optString("end")
 				
                 tc.addView(dotRow(running, "${c.optString("start")} - ${c.optString("end")}",
-                    "${c.optString("batch")} • ${c.optString("subject")}"))
+                    "${c.optString("batch")} • ${c.optString("subject")}", blink = running))
                 clsShown++
             }
         }
@@ -517,8 +546,11 @@ class ListActivity : AppCompatActivity() {
 
         content.addView(listCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        content.addView(glassBtn("Mark Present") { markSelected() },
+        content.addView(glassBtn("Mark Last Class") { copyLastClass() },
             LinearLayout.LayoutParams(-1, 50.dp()))
+			
+        content.addView(glassBtn("Mark Present") { markSelected() },
+            LinearLayout.LayoutParams(-1, 50.dp()).apply { topMargin = 10.dp() })
     }
 
     private fun renderProfile() {
@@ -621,6 +653,8 @@ class ListActivity : AppCompatActivity() {
                     if (s.isNotEmpty()) {
                         val j = JSONObject(s)
                         runOnUiThread {
+                            online = true
+
                             if (j.optBoolean("ok")) {
                                 studentsJson = j
                                 if (activeTab == 0) render()
@@ -631,7 +665,52 @@ class ListActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Offline", Toast.LENGTH_SHORT).show() }
+                online = false
+                runOnUiThread { Toast.makeText(this, "Offline", Toast.LENGTH_SHORT).show(); render() }
+            }
+        }.start()
+    }
+
+    private fun copyLastClass() {
+        val tid = prefs.getString("tid", "") ?: ""
+        val token = prefs.getString("token", "") ?: ""
+
+        Thread {
+            try {
+                val req = Request.Builder()
+                    .url("$baseUrl/api/last-class?tid=$tid&pin=$token")
+                    .build()
+
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val s = res.body?.string() ?: ""
+                    if (s.isEmpty()) return@use
+
+                    val j = JSONObject(s)
+                    val rolls = j.optJSONArray("rolls")
+
+                    if (rolls == null || rolls.length() == 0) {
+                        runOnUiThread { Toast.makeText(this, "Last class me koi present nahi", Toast.LENGTH_SHORT).show() }
+                        return@use
+                    }
+
+                    val b = FormBody.Builder().add("tid", tid).add("pin", token)
+                    for (i in 0 until rolls.length()) b.add("r", rolls.optInt(i).toString())
+
+                    val req2 = Request.Builder().url("$baseUrl/api/mark").post(b.build()).build()
+
+                    OkHttpClient().newCall(req2).execute().use { res2 ->
+                        val s2 = res2.body?.string() ?: ""
+                        if (s2.isEmpty()) return@use
+
+                        val j2 = JSONObject(s2)
+                        runOnUiThread {
+                            Toast.makeText(this, "Marked ${j2.optInt("marked")}, blocked ${j2.optInt("blocked")}", Toast.LENGTH_LONG).show()
+                            loadList()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
             }
         }.start()
     }

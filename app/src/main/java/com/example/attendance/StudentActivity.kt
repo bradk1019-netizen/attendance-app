@@ -65,7 +65,9 @@ class StudentActivity : AppCompatActivity() {
     private lateinit var rollInput: TextInputEditText
     private lateinit var mobInput: TextInputEditText
     private lateinit var btnLogin: MaterialButton
-
+    private lateinit var headerDot: TextView
+	
+	private var online = true
     private var studentJson: JSONObject? = null
     private var timetable: JSONArray? = null
     private var activeTab = 0
@@ -155,7 +157,7 @@ class StudentActivity : AppCompatActivity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16.dp(), 12.dp(), 16.dp(), 12.dp())
+            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
             background = glass(18f)
         }
 
@@ -164,15 +166,29 @@ class StudentActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         headerName = TextView(this).apply {
-            textSize = 17f
+            textSize = 15f
             setTypeface(null, Typeface.BOLD)
             setTextColor(textMain)
         }
+        headerDot = TextView(this).apply {
+            text = "\u25CF"
+            textSize = 11f
+            setTextColor(Color.parseColor("#22C55E"))
+            setPadding(8.dp(), 0, 0, 0)
+        }
         headerSub = TextView(this).apply {
-            textSize = 12f
+            textSize = 11f
             setTextColor(textSub)
         }
-        textBlock.addView(headerName)
+
+        val nameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(headerName)
+            addView(headerDot)
+        }
+
+        textBlock.addView(nameRow)
         textBlock.addView(headerSub)
 
         val btnTheme = TextView(this).apply {
@@ -223,7 +239,9 @@ class StudentActivity : AppCompatActivity() {
         bottomNav.addView(tabFees, LinearLayout.LayoutParams(0, -2, 1f))
         bottomNav.addView(tabMe, LinearLayout.LayoutParams(0, -2, 1f))
 
-        dashboardScreen.addView(topBar, LinearLayout.LayoutParams(-1, -2))
+		dashboardScreen.addView(topBar, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 8.dp()
+        })
         dashboardScreen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         dashboardScreen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2))
 
@@ -335,17 +353,26 @@ class StudentActivity : AppCompatActivity() {
         setOnClickListener { onClick() }
     }
 
-    private fun dotRow(on: Boolean, label: String, value: String): LinearLayout = LinearLayout(this).apply {
+    private fun dotRow(on: Boolean, label: String, value: String, blink: Boolean = false): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, 7.dp(), 0, 7.dp())
 
-        addView(TextView(this@StudentActivity).apply {
+        val dot = TextView(this@StudentActivity).apply {
             text = "\u25CF"
             textSize = 12f
             setTextColor(Color.parseColor(if (on) "#22C55E" else "#EF4444"))
             setPadding(0, 0, 8.dp(), 0)
-        })
+        }
+        addView(dot)
+
+        if (blink) {
+            val anim = android.animation.ObjectAnimator.ofFloat(dot, "alpha", 1f, 0.15f)
+            anim.duration = 550
+            anim.repeatCount = android.animation.ValueAnimator.INFINITE
+            anim.repeatMode = android.animation.ValueAnimator.REVERSE
+            anim.start()
+        }
 
         addView(TextView(this@StudentActivity).apply {
             text = label
@@ -353,7 +380,6 @@ class StudentActivity : AppCompatActivity() {
             setTextColor(textSub)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
-
         addView(TextView(this@StudentActivity).apply {
             text = value
             textSize = 14f
@@ -451,6 +477,11 @@ class StudentActivity : AppCompatActivity() {
         }
     }
 
+    private fun nowHHMM(): String {
+        val c = java.util.Calendar.getInstance()
+        return "%02d:%02d".format(c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE))
+    }
+
     // ---------------- network ----------------
 
     private fun fetch(roll: String, mob: String, done: (JSONObject?) -> Unit) {
@@ -468,10 +499,11 @@ class StudentActivity : AppCompatActivity() {
 
                 client.newCall(req).execute().use { res ->
                     val s = res.body?.string()
-                    if (s != null && s.isNotEmpty()) result = JSONObject(s)
+                    if (s != null && s.isNotEmpty()) { result = JSONObject(s); online = true }
                 }
             } catch (e: Exception) {
                 result = null
+                online = false
             }
 
             runOnUiThread { done(result) }
@@ -559,6 +591,7 @@ class StudentActivity : AppCompatActivity() {
         dashboardScreen.visibility = View.VISIBLE
         render()
         loadTimetable(studentJson?.optString("batch", "") ?: "")
+        headerDot.setTextColor(Color.parseColor(if (online) "#22C55E" else "#F59E0B"))
     }
 
     // ---------------- render ----------------
@@ -624,10 +657,12 @@ class StudentActivity : AppCompatActivity() {
             for (i in 0 until cls.length()) {
                 val c = cls.getJSONObject(i)
 
+                val now = nowHHMM()
+                val running = now >= c.optString("start") && now < c.optString("end")
                 val present = c.optBoolean("present", false)
 
                 tc.addView(dotRow(present, "${c.optString("start")} - ${c.optString("end")}",
-                    "${c.optString("subject")} • ${c.optString("teacher")}"))
+                    "${c.optString("subject")} • ${c.optString("teacher")}", blink = running))
                 clsShown++
             }
         }
