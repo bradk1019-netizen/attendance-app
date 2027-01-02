@@ -38,6 +38,9 @@ class LoginActivity : AppCompatActivity() {
     private val textMain get() = Color.parseColor(if (dark) "#F4F1FF" else "#161129")
     private val textSub  get() = Color.parseColor(if (dark) "#A89EC9" else "#585075")
     private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
+    private val bgTop    get() = Color.parseColor(if (dark) "#09080E" else "#F6F2FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#0F0C1B" else "#EEE8FD")
+    private val bgBot    get() = Color.parseColor(if (dark) "#141024" else "#E6DDFC")
 
     private fun glass(radius: Float): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
@@ -58,7 +61,7 @@ class LoginActivity : AppCompatActivity() {
         )
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
-        setStroke(1.dp(), if (dark) "#73C4A7FF" else "#FFFFFFFF")
+        setStroke(1.dp(), Color.parseColor(if (dark) "#73C4A7FF" else "#FFFFFFFF"))
     }
 
     private fun primaryPill(radius: Float): GradientDrawable = GradientDrawable(
@@ -356,7 +359,7 @@ class LoginActivity : AppCompatActivity() {
             boxBackgroundColor = Color.parseColor(if (dark) "#4009080E" else "#80FFFFFF")
             setHintTextColor(ColorStateList.valueOf(textSub))
             defaultHintTextColor = ColorStateList.valueOf(textSub)
-            setBoxStrokeColorStateList(ColorStateList.valueOf(if (dark) "#55C4A7FF" else "#995B3CC4"))
+            setBoxStrokeColorStateList(ColorStateList.valueOf(Color.parseColor(if (dark) "#55C4A7FF" else "#995B3CC4")))
         }
 
         val tidLayout = styledInput("Teacher ID")
@@ -523,7 +526,7 @@ class LoginActivity : AppCompatActivity() {
             )
         ).apply {
             cornerRadius = 26.dp().toFloat()
-            setStroke(1.dp(), if (dark) "#66C4A7FF" else "#FFFFFFFF")
+            setStroke(1.dp(), Color.parseColor(if (dark) "#66C4A7FF" else "#FFFFFFFF"))
         }
     }
 
