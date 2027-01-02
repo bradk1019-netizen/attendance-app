@@ -63,7 +63,7 @@ class ListActivity : AppCompatActivity() {
     private lateinit var headerName: TextView
     private lateinit var headerSub: TextView
     private lateinit var headerDot: TextView
-    private var online = true
+    private var online = false
 
     private val checks = mutableListOf<Pair<Int, CheckBox>>()
     private var activeTab = 0
@@ -110,7 +110,7 @@ class ListActivity : AppCompatActivity() {
         headerDot = TextView(this).apply {
             text = "\u25CF"
             textSize = 11f
-            setTextColor(Color.parseColor("#22C55E"))
+            setTextColor(Color.parseColor("#F59E0B")) //yellow
             setPadding(8.dp(), 0, 0, 0)
         }
         headerSub = TextView(this).apply {
@@ -133,7 +133,7 @@ class ListActivity : AppCompatActivity() {
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(accent)
-            background = glass(18f)
+            background = glassHighlight(18f)
             layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp())
             setOnClickListener {
                 prefs.edit().putString("dark", if (dark) "0" else "1").apply()
@@ -169,12 +169,12 @@ class ListActivity : AppCompatActivity() {
         val bottomNav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
-            background = glass(25f)
+            background = glass(50f)
         }
         tabAttendance = navTab("Attendance")
         tabProfile = navTab("Profile")
-        bottomNav.addView(tabAttendance, LinearLayout.LayoutParams(0, -2, 1f))
-        bottomNav.addView(tabProfile, LinearLayout.LayoutParams(0, -2, 1f))
+        bottomNav.addView(tabAttendance, LinearLayout.LayoutParams(0, 44.dp(), 1f))
+        bottomNav.addView(tabProfile, LinearLayout.LayoutParams(0, 44.dp(), 1f))
 
         screen.addView(topBar, LinearLayout.LayoutParams(-1, -2).apply {
             marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 10.dp()
@@ -214,6 +214,17 @@ class ListActivity : AppCompatActivity() {
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
         setStroke(1.dp(), stroke)
+    }
+
+    private fun glassHighlight(radius: Float): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(
+            Color.parseColor(if (dark) "#CC362D59" else "#FAFFFFFF"),
+            Color.parseColor(if (dark) "#99241D3B" else "#D9F2ECFF")
+        )
+    ).apply {
+        cornerRadius = radius * resources.displayMetrics.density
+        setStroke(1.dp(), if (dark) "#73C4A7FF" else "#FFFFFFFF")
     }
 
     private fun ambientOrbs(root: FrameLayout) {
@@ -301,33 +312,44 @@ class ListActivity : AppCompatActivity() {
         setOnClickListener { onClick() }
     }
 
-    private fun digitBoxes(count: Int): Pair<LinearLayout, () -> String> {
-        val row = LinearLayout(this).apply {
+    private fun digitBoxes(count: Int): Triple<LinearLayout, () -> String, (Boolean) -> Unit> {
+        val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
         }
         val boxes = mutableListOf<EditText>()
+        var masked = true
 
         for (i in 0 until count) {
             val b = EditText(this).apply {
-                inputType = InputType.TYPE_CLASS_NUMBER
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
                 gravity = Gravity.CENTER
-                textSize = 22f
+                textSize = 20f
+                setTypeface(null, Typeface.BOLD)
                 setTextColor(textMain)
                 setHintTextColor(textSub)
+                hint = "•"
                 maxLines = 1
+                isCursorVisible = false
                 filters = arrayOf(android.text.InputFilter.LengthFilter(1))
-                background = glass(14f)
+                background = glass(16f)
                 setPadding(0, 0, 0, 0)
-                layoutParams = LinearLayout.LayoutParams(0, 52.dp(), 1f).apply {
-                    marginStart = 6.dp(); marginEnd = 6.dp()
+                layoutParams = LinearLayout.LayoutParams(0, 54.dp(), 1f).apply {
+                    marginEnd = 8.dp()
                 }
+            }
+
+            b.setOnFocusChangeListener { _, hasFocus ->
+                b.background = if (hasFocus) glassHighlight(16f) else glass(16f)
+                b.animate().scaleX(if (hasFocus) 1.05f else 1f)
+                    .scaleY(if (hasFocus) 1.05f else 1f).setDuration(140).start()
             }
 
             b.addTextChangedListener(object : android.text.TextWatcher {
                 override fun afterTextChanged(s: android.text.Editable?) {
-                    if (s != null && s.length == 1 && i < count - 1)
+                    if (s != null && s.length == 1 && i < count - 1) {
                         boxes[i + 1].requestFocus()
+                    }
                 }
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
@@ -344,10 +366,44 @@ class ListActivity : AppCompatActivity() {
             }
 
             boxes.add(b)
-            row.addView(b)
+            wrap.addView(b)
         }
 
-        return row to { boxes.joinToString("") { it.text.toString() } }
+        val eyeBtn = TextView(this).apply {
+            text = "\uD83D\uDC41"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(accent)
+            background = glass(16f)
+            setOnClickListener {
+                masked = !masked
+                alpha = if (masked) 0.7f else 1f
+                boxes.forEach { box ->
+                    box.inputType = if (masked) {
+                        InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                    } else {
+                        InputType.TYPE_CLASS_NUMBER
+                    }
+                    box.setSelection(box.text.length)
+                }
+            }
+        }
+        wrap.addView(eyeBtn, LinearLayout.LayoutParams(44.dp(), 54.dp()))
+
+        val setError: (Boolean) -> Unit = { isError ->
+            boxes.forEach { box ->
+                box.background = if (isError) {
+                    GradientDrawable().apply {
+                        cornerRadius = 16.dp().toFloat()
+                        setColor(Color.parseColor(if (dark) "#33EF4444" else "#26EF4444"))
+                        setStroke(1.5f.toInt().dp().coerceAtLeast(2), Color.parseColor("#EF4444"))
+                    }
+                } else if (box.hasFocus()) glassHighlight(16f) else glass(16f)
+            }
+            if (isError) shake(wrap)
+        }
+
+        return Triple(wrap, { boxes.joinToString("") { it.text.toString() } }, setError)
     }
 
     private fun shake(v: View) {
@@ -364,17 +420,17 @@ class ListActivity : AppCompatActivity() {
             setPadding(10.dp(), 16.dp(), 10.dp(), 16.dp())
             elevation = 0f
 
-            val topCol = if (selected) Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0")
-                         else Color.parseColor(if (dark) "#66FFFFFF" else "#F2FFFFFF")
-            val botCol = if (selected) Color.parseColor(if (dark) "#6C4BE0" else "#5E4795")
-                         else Color.parseColor(if (dark) "#332B1F53" else "#99DDD5F3")
+            val topCol = if (selected) Color.parseColor(if (dark) "#D4BCFF" else "#6E4EE0")
+                         else Color.parseColor(if (dark) "#B8241D3B" else "#D9FFFFFF")
+            val botCol = if (selected) Color.parseColor(if (dark) "#B392F7" else "#5B3CC4")
+                         else Color.parseColor(if (dark) "#8C171326" else "#8CFFFFFF")
 
             background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
+                GradientDrawable.Orientation.TL_BR,
                 intArrayOf(topCol, botCol)
             ).apply {
-                cornerRadius = 20.dp().toFloat()
-                setStroke(1.dp(), if (selected) Color.parseColor("#55FFFFFF") else stroke)
+                cornerRadius = 24.dp().toFloat()
+                setStroke(1.dp(), if (selected) Color.parseColor(if (dark) "#73C4A7FF" else "#E6FFFFFF") else stroke)
             }
 
             addView(View(this@ListActivity).apply {
@@ -545,9 +601,9 @@ class ListActivity : AppCompatActivity() {
         val tabs = listOf(tabAttendance, tabProfile)
         tabs.forEachIndexed { i, t ->
             val on = i == activeTab
-            t.setTextColor(if (on) textMain else textSub)
+            t.setTextColor(if (on) accent else textSub)
             t.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
-            t.background = if (on) glass(14f) else null
+            t.background = if (on) glassHighlight(50f) else null
         }
 
         content.removeAllViews()
@@ -671,7 +727,7 @@ class ListActivity : AppCompatActivity() {
 
         content.addView(listCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() })
 
-        content.addView(glassBtn("Mark Last Class") { copyLastClass() },
+        content.addView(glassBtn2("Mark Last Class") { copyLastClass() },
             LinearLayout.LayoutParams(-1, 50.dp()))
 			
         content.addView(glassBtn("Mark Present") { markSelected() },
@@ -708,50 +764,113 @@ class ListActivity : AppCompatActivity() {
     // ---------------- change PIN ----------------
 
     private fun showPinDialog() {
-        val box = LinearLayout(this).apply {
+        val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(40, 20, 40, 0)
+            setPadding(22.dp(), 22.dp(), 22.dp(), 20.dp())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    Color.parseColor(if (dark) "#F21C172E" else "#FAFFFFFF"),
+                    Color.parseColor(if (dark) "#F2120E1F" else "#F2F4EEFF")
+                )
+            ).apply {
+                cornerRadius = 26.dp().toFloat()
+                setStroke(1.dp(), if (dark) "#66C4A7FF" else "#FFFFFFFF")
+            }
         }
-        val (oldRow, getOld) = digitBoxes(4)
-        val (newRow, getNew) = digitBoxes(4)
-        box.addView(TextView(this).apply { text = "Old PIN"; textSize = 12f; setTextColor(textSub); setPadding(0, 0, 0, 6.dp()) })
-        box.addView(oldRow)
-        box.addView(TextView(this).apply { text = "New PIN"; textSize = 12f; setTextColor(textSub); setPadding(0, 14.dp(), 0, 6.dp()) })
-        box.addView(newRow)
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Change PIN")
-            .setView(box)
-            .setPositiveButton("Change") { _, _ ->
-                val oldPin = getOld()
-                val newPin = getNew()
+        container.addView(TextView(this).apply {
+            text = "Change PIN"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textMain)
+        })
 
-                Thread {
-                    try {
-                        val body = FormBody.Builder()
-                            .add("tid", prefs.getString("tid", "") ?: "")
-                            .add("pin", prefs.getString("token", "") ?: "")
-                            .add("oldpin", oldPin)
-                            .add("newpin", newPin)
-                            .build()
+        container.addView(TextView(this).apply {
+            text = "Enter your current 4-digit PIN and choose a new one"
+            textSize = 12.5f
+            setTextColor(textSub)
+            setPadding(0, 4.dp(), 0, 18.dp())
+        })
 
-                        val req = Request.Builder().url("$baseUrl/api/teacher/change-pin").post(body).build()
+        val (oldRow, getOld, setOldErr) = digitBoxes(4)
+        val (newRow, getNew, setNewErr) = digitBoxes(4)
 
-                        OkHttpClient().newCall(req).execute().use { res ->
-                            val j = JSONObject(res.body?.string() ?: "{}")
-                            runOnUiThread {
-                                Toast.makeText(this,
-                                    if (j.optBoolean("ok")) "PIN updated" else j.optString("error"),
-                                    Toast.LENGTH_SHORT).show()
+        container.addView(TextView(this).apply {
+            text = "CURRENT PIN"
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textSub)
+            setPadding(0, 0, 0, 8.dp())
+        })
+        container.addView(oldRow)
+
+        container.addView(TextView(this).apply {
+            text = "NEW PIN"
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(textSub)
+            setPadding(0, 16.dp(), 0, 8.dp())
+        })
+        container.addView(newRow)
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setView(container)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+        )
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 22.dp(), 0, 0)
+        }
+
+        val btnCancel = glassBtn2("Cancel") { dialog.dismiss() }
+        val btnSave = glassBtn("Update PIN") {
+            val oldPin = getOld()
+            val newPin = getNew()
+
+            setOldErr(oldPin.length < 4)
+            setNewErr(newPin.length < 4)
+            if (oldPin.length < 4 || newPin.length < 4) return@glassBtn
+
+            Thread {
+                try {
+                    val body = FormBody.Builder()
+                        .add("tid", prefs.getString("tid", "") ?: "")
+                        .add("pin", prefs.getString("token", "") ?: "")
+                        .add("oldpin", oldPin)
+                        .add("newpin", newPin)
+                        .build()
+
+                    val req = Request.Builder().url("$baseUrl/api/teacher/change-pin").post(body).build()
+
+                    OkHttpClient().newCall(req).execute().use { res ->
+                        val j = JSONObject(res.body?.string() ?: "{}")
+                        runOnUiThread {
+                            if (j.optBoolean("ok")) {
+                                Toast.makeText(this, "PIN updated", Toast.LENGTH_SHORT).show()
+                                dialog.dismiss()
+                            } else {
+                                setOldErr(true)
+                                Toast.makeText(this, j.optString("error"), Toast.LENGTH_SHORT).show()
                             }
                         }
-                    } catch (e: Exception) {
-                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
                     }
-                }.start()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+                } catch (e: Exception) {
+                    runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                }
+            }.start()
+        }
+
+        btnRow.addView(btnCancel, LinearLayout.LayoutParams(0, 48.dp(), 1f).apply { marginEnd = 8.dp() })
+        btnRow.addView(btnSave, LinearLayout.LayoutParams(0, 48.dp(), 1.2f))
+        container.addView(btnRow)
+
+        dialog.show()
+        oldRow.getChildAt(0)?.requestFocus()
     }
 
     // ---------------- network ----------------
@@ -921,7 +1040,36 @@ class ListActivity : AppCompatActivity() {
         }.start()
     }
 
+    private var currentBlurRadius = 0f
+    private var blurAnimator: android.animation.ValueAnimator? = null
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            val rootView = window.decorView.findViewById<View>(android.R.id.content) ?: return
+            val targetRadius = if (hasFocus) 0f else 45f
+
+            blurAnimator?.cancel()
+            blurAnimator = android.animation.ValueAnimator.ofFloat(currentBlurRadius, targetRadius).apply {
+                duration = if (hasFocus) 200L else 280L
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener { anim ->
+                    val r = anim.animatedValue as Float
+                    currentBlurRadius = r
+                    rootView.setRenderEffect(
+                        if (r <= 0.5f) null
+                        else android.graphics.RenderEffect.createBlurEffect(
+                            r, r, android.graphics.Shader.TileMode.CLAMP
+                        )
+                    )
+                }
+                start()
+            }
+        }
+    }
+
     override fun onDestroy() {
+        blurAnimator?.cancel()
         handler.removeCallbacks(pingRunnable)
         super.onDestroy()
     }
