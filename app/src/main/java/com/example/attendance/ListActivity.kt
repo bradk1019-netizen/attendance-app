@@ -224,7 +224,7 @@ class ListActivity : AppCompatActivity() {
         )
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
-        setStroke(1.dp(), if (dark) "#73C4A7FF" else "#FFFFFFFF")
+        setStroke(1.dp(), Color.parseColor(if (dark) "#73C4A7FF" else "#FFFFFFFF"))
     }
 
     private fun ambientOrbs(root: FrameLayout) {
@@ -775,7 +775,7 @@ class ListActivity : AppCompatActivity() {
                 )
             ).apply {
                 cornerRadius = 26.dp().toFloat()
-                setStroke(1.dp(), if (dark) "#66C4A7FF" else "#FFFFFFFF")
+                setStroke(1.dp(), Color.parseColor(if (dark) "#73C4A7FF" else "#FFFFFFFF"))
             }
         }
 
