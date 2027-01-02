@@ -44,8 +44,8 @@ class StudentActivity : AppCompatActivity() {
     private val bgMid    get() = Color.parseColor(if (dark) "#0F0C1B" else "#EEE8FD")
     private val bgBot    get() = Color.parseColor(if (dark) "#141024" else "#E6DDFC")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#A61C172E" else "#B3FFFFFF")
-    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#E6FFFFFF")
+    private val cardBg   get() = Color.parseColor(if (dark) "#A61C172E" else "#66FFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#CCFFFFFF")
 
     private val textMain get() = Color.parseColor(if (dark) "#F4F1FF" else "#161129")
     private val textSub  get() = Color.parseColor(if (dark) "#A89EC9" else "#585075")
@@ -320,8 +320,8 @@ class StudentActivity : AppCompatActivity() {
     private fun glass(radius: Float): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(
-            Color.parseColor(if (dark) "#B81C172E" else "#C9FFFFFF"),
-            Color.parseColor(if (dark) "#8F1C172E" else "#9EFFFFFF")
+            Color.parseColor(if (dark) "#B32A2350" else "#B8FFFFFF"),
+            Color.parseColor(if (dark) "#801C172E" else "#33FFFFFF")
         )
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
@@ -781,7 +781,7 @@ class StudentActivity : AppCompatActivity() {
             try {
                 val body = FormBody.Builder()
                     .add("uid", uid.toString())
-                    .add("mob", mob)
+                    .add("password", mob)
                     .add("field", field).add("value", value)
                     .build()
 
