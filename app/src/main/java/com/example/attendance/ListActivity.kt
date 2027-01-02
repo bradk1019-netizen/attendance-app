@@ -41,17 +41,17 @@ class ListActivity : AppCompatActivity() {
 
     // ---------------- theme colours (charcoal-purple + lavender glass) ----------------
 
-    private val bgTop    get() = Color.parseColor(if (dark) "#0A090F" else "#5E4795")
-    private val bgMid    get() = Color.parseColor(if (dark) "#16102B" else "#B9AEDC")
-    private val bgBot    get() = Color.parseColor(if (dark) "#2B1F53" else "#DDD5F3")
+    private val bgTop    get() = Color.parseColor(if (dark) "#09080E" else "#F6F2FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#0F0C1B" else "#EEE8FD")
+    private val bgBot    get() = Color.parseColor(if (dark) "#141024" else "#E6DDFC")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#CC2B1F53" else "#CCDDD5F3")
-    private val stroke   get() = Color.parseColor(if (dark) "#669F8CFF" else "#999F9DBE")
+    private val cardBg   get() = Color.parseColor(if (dark) "#A61C172E" else "#B3FFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#E6FFFFFF")
 
-    private val textMain get() = Color.parseColor(if (dark) "#F3EEFF" else "#2A2140")
-    private val textSub  get() = Color.parseColor(if (dark) "#B8AEDB" else "#4A4468")
-    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5E4795")
-    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5E4795")
+    private val textMain get() = Color.parseColor(if (dark) "#F4F1FF" else "#161129")
+    private val textSub  get() = Color.parseColor(if (dark) "#A89EC9" else "#585075")
+    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
+    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5B3CC4")
 
     // ---------------- views ----------------
 
@@ -162,8 +162,8 @@ class ListActivity : AppCompatActivity() {
 
         val bottomNav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(10.dp(), 8.dp(), 10.dp(), 10.dp())
-            background = glass(20f)
+            setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
+            background = glass(28f)
         }
         tabAttendance = navTab("Attendance")
         tabProfile = navTab("Profile")
@@ -174,7 +174,9 @@ class ListActivity : AppCompatActivity() {
             marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 8.dp()
         })
         screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        screen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2))
+        screen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2).apply {
+            marginStart = 16.dp(); marginEnd = 16.dp(); bottomMargin = 14.dp()
+        })
 
         root.addView(screen)
         setContentView(root)
@@ -191,7 +193,8 @@ class ListActivity : AppCompatActivity() {
 
         render()
         loadList()
-	    loadTimetable()
+        loadTimetable()
+        startPing()
     }
 
     // ---------------- helpers ----------------
@@ -199,9 +202,8 @@ class ListActivity : AppCompatActivity() {
     private fun glass(radius: Float): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(
-            Color.parseColor(if (dark) "#4DFFFFFF" else "#F7FFFFFF"),
-            Color.parseColor(if (dark) "#1AFFFFFF" else "#B8FFFFFF"),
-            Color.parseColor(if (dark) "#262B1F53" else "#99DDD5F3")
+            Color.parseColor(if (dark) "#B81C172E" else "#C9FFFFFF"),
+            Color.parseColor(if (dark) "#8F1C172E" else "#9EFFFFFF")
         )
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
@@ -228,7 +230,7 @@ class ListActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL
         setPadding(18.dp(), 16.dp(), 18.dp(), 16.dp())
         background = glass(24f)
-        elevation = 8.dp().toFloat()
+        elevation = 0f
     }
 
     private fun glassBtn(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
@@ -238,16 +240,16 @@ class ListActivity : AppCompatActivity() {
         setTextColor(Color.WHITE)
         gravity = Gravity.CENTER
         setPadding(0, 14.dp(), 0, 14.dp())
-        elevation = 6.dp().toFloat()
+        elevation = 0f
         background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0"),
-                Color.parseColor(if (dark) "#6C4BE0" else "#5E4795")
+                Color.parseColor(if (dark) "#8C6BFF" else "#6A4BD6"),
+                Color.parseColor(if (dark) "#5B3CC4" else "#4B2FB0")
             )
         ).apply {
-            cornerRadius = 16.dp().toFloat()
-            setStroke(1.dp(), Color.parseColor("#33FFFFFF"))
+            cornerRadius = 25.dp().toFloat()
+            setStroke(1.dp(), Color.parseColor(if (dark) "#66FFFFFF" else "#33FFFFFF"))
         }
         setOnClickListener { onClick() }
     }
@@ -256,7 +258,7 @@ class ListActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(10.dp(), 16.dp(), 10.dp(), 16.dp())
-            elevation = 8.dp().toFloat()
+            elevation = 0f
 
             val topCol = if (selected) Color.parseColor(if (dark) "#A98BFF" else "#7C5CE0")
                          else Color.parseColor(if (dark) "#66FFFFFF" else "#F2FFFFFF")
@@ -396,12 +398,21 @@ class ListActivity : AppCompatActivity() {
                     if (s.isEmpty()) return@use
 
                     val j = JSONObject(s)
+                    prefs.edit().putString("teacher_timetable", s).apply()
                     runOnUiThread {
                         timetable = j.optJSONArray("classes")
                         if (activeTab == 0) render()
                     }
                 }
-            } catch (e: Exception) { }
+            } catch (e: Exception) {
+                val cached = prefs.getString("teacher_timetable", null)
+                if (cached != null) {
+                    runOnUiThread {
+                        timetable = JSONObject(cached).optJSONArray("classes")
+                        if (activeTab == 0) render()
+                    }
+                }
+            }
         }.start()
     }
 
@@ -656,6 +667,7 @@ class ListActivity : AppCompatActivity() {
                             online = true
 
                             if (j.optBoolean("ok")) {
+                                prefs.edit().putString("teacher_students", j.toString()).apply()
                                 studentsJson = j
                                 if (activeTab == 0) render()
                             } else {
@@ -666,7 +678,14 @@ class ListActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 online = false
-                runOnUiThread { Toast.makeText(this, "Offline", Toast.LENGTH_SHORT).show(); render() }
+                runOnUiThread {
+                    val cached = prefs.getString("teacher_students", null)
+                    if (cached != null) {
+                        studentsJson = JSONObject(cached)
+                        render()
+                    }
+                    Toast.makeText(this, "Offline - saved data", Toast.LENGTH_SHORT).show()
+                }
             }
         }.start()
     }
@@ -747,5 +766,47 @@ class ListActivity : AppCompatActivity() {
                 runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
             }
         }.start()
+    }
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pingRunnable = object : Runnable {
+        override fun run() {
+            pingServer()
+            handler.postDelayed(this, 10000)
+        }
+    }
+
+    private fun startPing() {
+        handler.removeCallbacks(pingRunnable)
+        handler.post(pingRunnable)
+    }
+
+    private fun pingServer() {
+        Thread {
+            try {
+                val req = Request.Builder().url("$baseUrl/api/ping").build()
+                OkHttpClient().newCall(req).execute().use { res ->
+                    val ok = res.code == 200
+                    runOnUiThread {
+                        if (online != ok) {
+                            online = ok
+                            headerDot.setTextColor(Color.parseColor(if (online) "#22C55E" else "#F59E0B"))
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    if (online) {
+                        online = false
+                        headerDot.setTextColor(Color.parseColor("#F59E0B"))
+                    }
+                }
+            }
+        }.start()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(pingRunnable)
+        super.onDestroy()
     }
 }
