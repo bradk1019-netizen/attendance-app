@@ -45,13 +45,14 @@ class ListActivity : AppCompatActivity() {
     private val bgMid    get() = Color.parseColor(if (dark) "#0F0C1B" else "#EEE8FD")
     private val bgBot    get() = Color.parseColor(if (dark) "#141024" else "#E6DDFC")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#A61C172E" else "#66FFFFFF")
-    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#CCFFFFFF")
+    private val cardBg   get() = Color.parseColor(if (dark) "#B8241D3B" else "#D9FFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#E6FFFFFF")
+    private val divider  get() = Color.parseColor(if (dark) "#1FC4A7FF" else "#1A5B3CC4")
 
     private val textMain get() = Color.parseColor(if (dark) "#F4F1FF" else "#161129")
     private val textSub  get() = Color.parseColor(if (dark) "#A89EC9" else "#585075")
     private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
-    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5B3CC4")
+    private val btnBg    get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
 
     // ---------------- views ----------------
 
@@ -85,13 +86,15 @@ class ListActivity : AppCompatActivity() {
                 intArrayOf(bgTop, bgMid, bgBot)
             )
         }
+        ambientOrbs(root)
+
         val screen = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(12.dp(), 8.dp(), 12.dp(), 8.dp())
-            background = glass(18f)
+            setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
+            background = glass(24f)
         }
 
         val textBlock = LinearLayout(this).apply {
@@ -127,8 +130,10 @@ class ListActivity : AppCompatActivity() {
         val btnTheme = TextView(this).apply {
             text = if (dark) "\u2600" else "\uD83C\uDF19"
             textSize = 16f
-            setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+            gravity = Gravity.CENTER
             setTextColor(accent)
+            background = glass(18f)
+            layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp())
             setOnClickListener {
                 prefs.edit().putString("dark", if (dark) "0" else "1").apply()
                 recreate()
@@ -163,7 +168,7 @@ class ListActivity : AppCompatActivity() {
         val bottomNav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
-            background = glass(28f)
+            background = glass(25f)
         }
         tabAttendance = navTab("Attendance")
         tabProfile = navTab("Profile")
@@ -171,7 +176,7 @@ class ListActivity : AppCompatActivity() {
         bottomNav.addView(tabProfile, LinearLayout.LayoutParams(0, -2, 1f))
 
         screen.addView(topBar, LinearLayout.LayoutParams(-1, -2).apply {
-            marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 8.dp()
+            marginStart = 16.dp(); marginEnd = 16.dp(); topMargin = 10.dp()
         })
         screen.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         screen.addView(bottomNav, LinearLayout.LayoutParams(-1, -2).apply {
@@ -200,14 +205,43 @@ class ListActivity : AppCompatActivity() {
     // ---------------- helpers ----------------
 
     private fun glass(radius: Float): GradientDrawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
+        GradientDrawable.Orientation.TL_BR,
         intArrayOf(
-            Color.parseColor(if (dark) "#B32A2350" else "#B8FFFFFF"),
-            Color.parseColor(if (dark) "#801C172E" else "#33FFFFFF")
+            Color.parseColor(if (dark) "#B8241D3B" else "#D9FFFFFF"),
+            Color.parseColor(if (dark) "#8C171326" else "#8CFFFFFF")
         )
     ).apply {
         cornerRadius = radius * resources.displayMetrics.density
         setStroke(1.dp(), stroke)
+    }
+
+    private fun ambientOrbs(root: FrameLayout) {
+        val layer = FrameLayout(this)
+        val orbCol = Color.parseColor(if (dark) "#337C5CE0" else "#55D8C8FA")
+
+        fun orb(sizeDp: Int, xDp: Int, yDp: Int) {
+            val v = View(this)
+            v.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(orbCol)
+            }
+            val lp = FrameLayout.LayoutParams(sizeDp.dp(), sizeDp.dp())
+            lp.leftMargin = xDp.dp()
+            lp.topMargin = yDp.dp()
+            layer.addView(v, lp)
+        }
+
+        orb(260, 10, 40)
+        orb(220, 190, 240)
+        orb(300, 40, 500)
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            layer.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(65f, 65f, android.graphics.Shader.TileMode.CLAMP)
+            )
+        }
+
+        root.addView(layer, FrameLayout.LayoutParams(-1, -1))
     }
 
     private fun navTab(label: String): TextView = TextView(this).apply {
@@ -237,21 +271,90 @@ class ListActivity : AppCompatActivity() {
         this.text = text
         textSize = 15f
         setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.WHITE)
+        setTextColor(Color.parseColor(if (dark) "#161129" else "#FFFFFF"))
         gravity = Gravity.CENTER
         setPadding(0, 14.dp(), 0, 14.dp())
         elevation = 0f
         background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
+            GradientDrawable.Orientation.TL_BR,
             intArrayOf(
-                Color.parseColor(if (dark) "#8C6BFF" else "#6A4BD6"),
-                Color.parseColor(if (dark) "#5B3CC4" else "#4B2FB0")
+                Color.parseColor(if (dark) "#D4BCFF" else "#6E4EE0"),
+                Color.parseColor(if (dark) "#B392F7" else "#5B3CC4")
             )
         ).apply {
             cornerRadius = 25.dp().toFloat()
-            setStroke(1.dp(), Color.parseColor(if (dark) "#66FFFFFF" else "#33FFFFFF"))
+            setStroke(1.dp(), Color.parseColor(if (dark) "#73C4A7FF" else "#E6FFFFFF"))
         }
         setOnClickListener { onClick() }
+    }
+
+    private fun glassBtn2(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 15f
+        setTypeface(null, Typeface.BOLD)
+        setTextColor(accent)
+        gravity = Gravity.CENTER
+        setPadding(0, 14.dp(), 0, 14.dp())
+        elevation = 0f
+        background = glass(25f)
+        setOnClickListener { onClick() }
+    }
+
+    private fun digitBoxes(count: Int): Pair<LinearLayout, () -> String> {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val boxes = mutableListOf<EditText>()
+
+        for (i in 0 until count) {
+            val b = EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_NUMBER
+                gravity = Gravity.CENTER
+                textSize = 22f
+                setTextColor(textMain)
+                setHintTextColor(textSub)
+                maxLines = 1
+                filters = arrayOf(android.text.InputFilter.LengthFilter(1))
+                background = glass(14f)
+                setPadding(0, 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, 52.dp(), 1f).apply {
+                    marginStart = 6.dp(); marginEnd = 6.dp()
+                }
+            }
+
+            b.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    if (s != null && s.length == 1 && i < count - 1)
+                        boxes[i + 1].requestFocus()
+                }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
+            })
+
+            b.setOnKeyListener { _, keyCode, event ->
+                if (keyCode == android.view.KeyEvent.KEYCODE_DEL &&
+                    event.action == android.view.KeyEvent.ACTION_DOWN &&
+                    b.text.isEmpty() && i > 0) {
+                    boxes[i - 1].requestFocus()
+                    boxes[i - 1].setText("")
+                    true
+                } else false
+            }
+
+            boxes.add(b)
+            row.addView(b)
+        }
+
+        return row to { boxes.joinToString("") { it.text.toString() } }
+    }
+
+    private fun shake(v: View) {
+        val a = android.view.animation.TranslateAnimation(-12f, 12f, 0f, 0f)
+        a.duration = 60
+        a.repeatCount = 3
+        a.repeatMode = android.view.animation.Animation.REVERSE
+        v.startAnimation(a)
     }
 
     private fun tile(label: String, value: String, selected: Boolean, onClick: (() -> Unit)? = null): LinearLayout = LinearLayout(this).apply {
@@ -337,22 +440,32 @@ class ListActivity : AppCompatActivity() {
         })
     }
 
-    private fun row(label: String, value: String): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, 6.dp(), 0, 6.dp())
+    private fun row(label: String, value: String): LinearLayout {
+        val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        addView(TextView(this@ListActivity).apply {
-            text = label
-            textSize = 14f
-            setTextColor(textSub)
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-        addView(TextView(this@ListActivity).apply {
-            text = value
-            textSize = 14f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(textMain)
-        })
+        val r = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 11.dp(), 0, 11.dp())
+
+            addView(TextView(this@ListActivity).apply {
+                text = label
+                textSize = 14f
+                setTextColor(textSub)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            addView(TextView(this@ListActivity).apply {
+                text = if (value.isBlank()) "\u2014" else value
+                textSize = 14f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(textMain)
+            })
+        }
+
+        wrap.addView(r)
+        wrap.addView(View(this).apply { setBackgroundColor(divider) },
+            LinearLayout.LayoutParams(-1, 1.dp()))
+
+        return wrap
     }
 
     private fun spinner(items: List<String>, selected: String, onChange: (String) -> Unit): Spinner = Spinner(this).apply {
@@ -598,17 +711,19 @@ class ListActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(40, 20, 40, 0)
         }
-        val oldIn = EditText(this).apply { hint = "Old PIN" }
-        val newIn = EditText(this).apply { hint = "New PIN" }
-        box.addView(oldIn)
-        box.addView(newIn)
+        val (oldRow, getOld) = digitBoxes(4)
+        val (newRow, getNew) = digitBoxes(4)
+        box.addView(TextView(this).apply { text = "Old PIN"; textSize = 12f; setTextColor(textSub); setPadding(0, 0, 0, 6.dp()) })
+        box.addView(oldRow)
+        box.addView(TextView(this).apply { text = "New PIN"; textSize = 12f; setTextColor(textSub); setPadding(0, 14.dp(), 0, 6.dp()) })
+        box.addView(newRow)
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Change PIN")
             .setView(box)
             .setPositiveButton("Change") { _, _ ->
-                val oldPin = oldIn.text.toString().trim()
-                val newPin = newIn.text.toString().trim()
+                val oldPin = getOld()
+                val newPin = getNew()
 
                 Thread {
                     try {

@@ -34,19 +34,117 @@ class LoginActivity : AppCompatActivity() {
     private var isTeacher = true
     private var dark = false
 
-    // ---------------- theme colours (charcoal-purple + lavender glass) ----------------
+    // ---------------- theme colours (charcoal-purple + lavender glassglass) ----------------
 
-    private val bgTop    get() = Color.parseColor(if (dark) "#0A090F" else "#5E4795")
-    private val bgMid    get() = Color.parseColor(if (dark) "#16102B" else "#B9AEDC")
-    private val bgBot    get() = Color.parseColor(if (dark) "#2B1F53" else "#DDD5F3")
+    private val bgTop    get() = Color.parseColor(if (dark) "#09080E" else "#F6F2FF")
+    private val bgMid    get() = Color.parseColor(if (dark) "#0F0C1B" else "#EEE8FD")
+    private val bgBot    get() = Color.parseColor(if (dark) "#141024" else "#E6DDFC")
 
-    private val cardBg   get() = Color.parseColor(if (dark) "#CC2B1F53" else "#CCDDD5F3")
-    private val stroke   get() = Color.parseColor(if (dark) "#669F8CFF" else "#999F9DBE")
+    private val cardBg   get() = Color.parseColor(if (dark) "#B8241D3B" else "#D9FFFFFF")
+    private val stroke   get() = Color.parseColor(if (dark) "#40C4A7FF" else "#E6FFFFFF")
+    private val divider  get() = Color.parseColor(if (dark) "#1FC4A7FF" else "#1A5B3CC4")
 
-    private val textMain get() = Color.parseColor(if (dark) "#F3EEFF" else "#2A2140")
-    private val textSub  get() = Color.parseColor(if (dark) "#B8AEDB" else "#4A4468")
-    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5E4795")
-    private val btnBg    get() = Color.parseColor(if (dark) "#7C5CE0" else "#5E4795")
+    private val textMain get() = Color.parseColor(if (dark) "#F4F1FF" else "#161129")
+    private val textSub  get() = Color.parseColor(if (dark) "#A89EC9" else "#585075")
+    private val accent   get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
+    private val btnBg    get() = Color.parseColor(if (dark) "#C4A7FF" else "#5B3CC4")
+
+    private fun glass(radius: Float): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(
+            Color.parseColor(if (dark) "#B8241D3B" else "#D9FFFFFF"),
+            Color.parseColor(if (dark) "#8C171326" else "#8CFFFFFF")
+        )
+    ).apply {
+        cornerRadius = radius * resources.displayMetrics.density
+        setStroke(1.dp(), stroke)
+    }
+
+    private fun ambientOrbs(root: FrameLayout) {
+        val layer = FrameLayout(this)
+        val orbCol = Color.parseColor(if (dark) "#337C5CE0" else "#55D8C8FA")
+
+        fun orb(sizeDp: Int, xDp: Int, yDp: Int) {
+            val v = View(this)
+            v.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(orbCol)
+            }
+            val lp = FrameLayout.LayoutParams(sizeDp.dp(), sizeDp.dp())
+            lp.leftMargin = xDp.dp()
+            lp.topMargin = yDp.dp()
+            layer.addView(v, lp)
+        }
+
+        orb(260, 10, 40)
+        orb(220, 190, 240)
+        orb(300, 40, 500)
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            layer.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(65f, 65f, android.graphics.Shader.TileMode.CLAMP)
+            )
+        }
+
+        root.addView(layer, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun digitBoxes(count: Int): Pair<LinearLayout, () -> String> {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val boxes = mutableListOf<EditText>()
+
+        for (i in 0 until count) {
+            val b = EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_NUMBER
+                gravity = Gravity.CENTER
+                textSize = 22f
+                setTextColor(textMain)
+                setHintTextColor(textSub)
+                maxLines = 1
+                filters = arrayOf(android.text.InputFilter.LengthFilter(1))
+                background = glass(14f)
+                setPadding(0, 0, 0, 0)
+                layoutParams = LinearLayout.LayoutParams(0, 52.dp(), 1f).apply {
+                    marginStart = 6.dp(); marginEnd = 6.dp()
+                }
+            }
+
+            b.addTextChangedListener(object : android.text.TextWatcher {
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    if (s != null && s.length == 1 && i < count - 1)
+                        boxes[i + 1].requestFocus()
+                }
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
+            })
+
+            b.setOnKeyListener { _, keyCode, event ->
+                if (keyCode == android.view.KeyEvent.KEYCODE_DEL &&
+                    event.action == android.view.KeyEvent.ACTION_DOWN &&
+                    b.text.isEmpty() && i > 0) {
+                    boxes[i - 1].requestFocus()
+                    boxes[i - 1].setText("")
+                    true
+                } else false
+            }
+
+            boxes.add(b)
+            row.addView(b)
+        }
+
+        return row to { boxes.joinToString("") { it.text.toString() } }
+    }
+
+    private fun shake(v: View) {
+        val a = android.view.animation.TranslateAnimation(-12f, 12f, 0f, 0f)
+        a.duration = 60
+        a.repeatCount = 3
+        a.repeatMode = android.view.animation.Animation.REVERSE
+        v.startAnimation(a)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,12 +152,32 @@ class LoginActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
         dark = prefs.getString("dark", "0") == "1"
 
+        val token = prefs.getString("token", "") ?: ""
+        val teacherJson = prefs.getString("teacher_json", null)
+
+        if (token.isNotEmpty() && teacherJson != null) {
+            startActivity(Intent(this, ListActivity::class.java))
+            finish()
+            return
+        }
+
+        val roll0 = prefs.getString("student_roll", "") ?: ""
+        val cached0 = if (roll0.isEmpty()) null else prefs.getString("student_$roll0", null)
+
+        if (cached0 != null) {
+            startActivity(Intent(this, StudentActivity::class.java))
+            finish()
+            return
+        }
+
         val root = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(bgTop, bgMid, bgBot)
             )
         }
+
+        ambientOrbs(root)
 
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -70,17 +188,8 @@ class LoginActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(22.dp(), 26.dp(), 22.dp(), 26.dp())
-            elevation = 10.dp().toFloat()
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    Color.parseColor(if (dark) "#40FFFFFF" else "#F2FFFFFF"),
-                    Color.parseColor(if (dark) "#262B1F53" else "#B3DDD5F3")
-                )
-            ).apply {
-                cornerRadius = 22.dp().toFloat()
-                setStroke(1.dp(), stroke)
-            }
+            elevation = 0f
+            background = glass(24f)
         }
 
         // title row + theme button
@@ -99,9 +208,11 @@ class LoginActivity : AppCompatActivity() {
 
         titleRow.addView(TextView(this).apply {
             text = if (dark) "\u2600" else "\uD83C\uDF19"
-            textSize = 18f
-            setPadding(10.dp(), 4.dp(), 4.dp(), 4.dp())
+            textSize = 16f
+            gravity = Gravity.CENTER
             setTextColor(accent)
+            background = glass(18f)
+            layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp())
             setOnClickListener {
                 prefs.edit().putString("dark", if (dark) "0" else "1").apply()
                 recreate()
@@ -232,6 +343,7 @@ class LoginActivity : AppCompatActivity() {
             tvForgot.visibility   = if (isTeacher) View.GONE    else View.VISIBLE
             styleRole()
         }
+
         applyRole()
 
         btnTeacher.setOnClickListener { isTeacher = true;  applyRole() }
@@ -298,12 +410,20 @@ class LoginActivity : AppCompatActivity() {
                             }
                         }
                     } catch (e: Exception) {
-                        runOnUiThread { Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show() }
+                        val cached = prefs.getString("student_$rollStr", null)
+                        runOnUiThread {
+                            if (cached != null) {
+                                prefs.edit().putString("student_roll", rollStr).apply()
+                                startActivity(Intent(this, StudentActivity::class.java))
+                            } else {
+                                Toast.makeText(this, "Offline - no saved data", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 }.start()
             }
         }
-    }
+	}
 
     // ---------------- forgot password ----------------
 
@@ -347,17 +467,19 @@ class LoginActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(40, 20, 40, 0)
         }
-        val otpIn  = EditText(this).apply { hint = "OTP" }
-        val passIn = EditText(this).apply { hint = "New password" }
-        box.addView(otpIn)
-        box.addView(passIn)
+        val (otpRow, getOtp) = digitBoxes(6)
+        val (passRow, getPass) = digitBoxes(4)
+        box.addView(TextView(this).apply { text = "OTP"; textSize = 12f; setTextColor(textSub); setPadding(0, 0, 0, 6.dp()) })
+        box.addView(otpRow)
+        box.addView(TextView(this).apply { text = "New password"; textSize = 12f; setTextColor(textSub); setPadding(0, 14.dp(), 0, 6.dp()) })
+        box.addView(passRow)
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Reset Password")
             .setView(box)
             .setPositiveButton("Reset") { _, _ ->
-                val otp  = otpIn.text.toString().trim()
-                val pass = passIn.text.toString().trim()
+                val otp  = getOtp()
+                val pass = getPass()
 
                 Thread {
                     try {
